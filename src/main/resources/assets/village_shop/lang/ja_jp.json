@@ -1,0 +1,10 @@
+{
+  "item.village_shop.spawn_villager": "村人生成",
+  "item.village_shop.rotate_villager": "回転",
+  "item.village_shop.job_changer": "職業変更",
+  "item.village_shop.name_changer": "shopName変更",
+  "tab.village_shoptab": "村人ショップ",
+  "item.village_shop.spawn_shop_npc": "ショップNPC生成",
+  "item.village_shop.invincible_changer": "無敵切替",
+  "entity.village_shop.shop_npc": "ショップNPC"
+}

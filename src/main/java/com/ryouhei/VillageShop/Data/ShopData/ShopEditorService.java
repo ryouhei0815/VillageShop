@@ -1,0 +1,111 @@
+package com.ryouhei.VillageShop.Data.ShopData;
+
+import com.ryouhei.VillageShop.Main;
+import com.ryouhei.VillageShop.net.NetworkHandler;
+import com.ryouhei.VillageShop.net.ShopPackets.OpenShopEditorPacket;
+import com.ryouhei.VillageShop.net.ShopPackets.OpenShopListPacket;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.scores.Objective;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** 設定UIまわりのサーバー処理 */
+public class ShopEditorService {
+
+    public static final int PERMISSION_LEVEL = 2;
+
+    public static boolean canEdit(ServerPlayer player) {
+        return player.hasPermissions(PERMISSION_LEVEL);
+    }
+
+    /** ショップ一覧画面を開く */
+    public static void openList(ServerPlayer player) {
+        openList(player, -1);
+    }
+
+    /**
+     * ショップ一覧画面を開く。
+     * bindEntityId >= 0 のときは「選んだショップをそのエンティティに紐づける」モードで開く。
+     */
+    public static void openList(ServerPlayer player, int bindEntityId) {
+        if (!canEdit(player)) return;
+        List<String> names = new ArrayList<>(ShopDataManager.getInstance().getAllShopNames());
+        names.sort(String::compareTo);
+        NetworkHandler.sendToPlayer(new OpenShopListPacket(names, bindEntityId), player);
+    }
+
+    /** エンティティに shopName タグを付けてからエディタを開く */
+    public static void bindAndOpen(ServerPlayer player, int entityId, String shopName) {
+        if (!canEdit(player) || !isValidName(shopName)) return;
+        Entity entity = player.level().getEntity(entityId);
+        if (entity == null || entity.distanceToSqr(player) > 16 * 16) {
+            player.sendSystemMessage(Component.literal("対象のエンティティが見つかりません").withStyle(ChatFormatting.RED));
+            return;
+        }
+        ShopBinding.setShopName(entity, shopName);
+        player.sendSystemMessage(Component.literal(entity.getName().getString() + " にショップ '" + shopName + "' を紐づけました").withStyle(ChatFormatting.GREEN));
+        openEditor(player, shopName);
+    }
+
+    /** エディタ画面を開く（ショップが無ければ作成） */
+    public static void openEditor(ServerPlayer player, String shopName) {
+        if (!canEdit(player)) return;
+        if (!isValidName(shopName)) {
+            player.sendSystemMessage(Component.literal("ショップ名が不正です").withStyle(ChatFormatting.RED));
+            return;
+        }
+        ServerShopData shop = ShopDataManager.getInstance().getOrCreateShop(shopName);
+        NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
+    }
+
+    /** UI からのスロット保存（entry が null なら削除） */
+    public static void saveSlot(ServerPlayer player, String shopName, int slot, CompoundTag entry) {
+        if (!canEdit(player)) {
+            player.sendSystemMessage(Component.literal("権限がありません").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (slot < 0 || slot >= Main.TotalSlots || !isValidName(shopName)) return;
+
+        ServerShopData shop = ShopDataManager.getInstance().getOrCreateShop(shopName);
+
+        if (entry == null) {
+            shop.setShopItem(slot, null);
+            player.displayClientMessage(Component.literal("スロット " + slot + " を削除しました").withStyle(ChatFormatting.YELLOW), true);
+        } else {
+            ShopData parsed = ShopData.fromNbt(entry);
+            if (!parsed.isSellable()) {
+                player.displayClientMessage(Component.literal("販売アイテムが空です").withStyle(ChatFormatting.RED), true);
+                return;
+            }
+            ShopData fixed = new ShopData(parsed.getBaseItem(), parsed.getSellCount(), parsed.getCosts(), parsed.requiresAllCosts(), slot);
+            shop.setShopItem(slot, fixed);
+            player.displayClientMessage(Component.literal("スロット " + slot + " を保存しました").withStyle(ChatFormatting.GREEN), true);
+        }
+
+        shop.syncToAllPlayers();
+        // エディタに最新状態を返す
+        NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
+    }
+
+    public static List<String> getObjectiveNames(ServerPlayer player) {
+        List<String> list = new ArrayList<>();
+        for (Objective o : player.getScoreboard().getObjectives()) {
+            list.add(o.getName());
+        }
+        list.sort(String::compareTo);
+        return list;
+    }
+
+    // ファイル名として使うので最低限チェック
+    public static boolean isValidName(String name) {
+        return name != null && !name.isBlank() && name.length() <= 64
+                && !name.contains("/") && !name.contains("\\") && !name.contains("..")
+                && !name.contains(":") && !name.contains("*") && !name.contains("?")
+                && !name.contains("\"") && !name.contains("<") && !name.contains(">") && !name.contains("|");
+    }
+}
