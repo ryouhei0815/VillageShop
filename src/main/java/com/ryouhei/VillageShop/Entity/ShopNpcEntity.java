@@ -14,7 +14,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -29,6 +32,7 @@ import net.minecraft.world.level.block.entity.SkullBlockEntity;
  * - AI なし・押されない・デスポーンしない
  * - クリエイティブのプレイヤーか /kill でしか倒せない
  * - OP がプレイヤーの頭を持って右クリックすると、その頭のスキンになる
+ * - クリエイティブの OP が防具を持って右クリックすると着せられる（ハサミで右クリックすると全部外す）
  */
 public class ShopNpcEntity extends PathfinderMob {
 
@@ -69,19 +73,104 @@ public class ShopNpcEntity extends PathfinderMob {
         this.entityData.set(DATA_SKIN, tag);
     }
 
+    /** スキン変更ができるプレイヤーか（OP かクリエイティブ） */
+    public static boolean canEdit(Player player) {
+        return player.hasPermissions(2) || player.getAbilities().instabuild;
+    }
+
+    /** 防具の着脱ができるプレイヤーか（OP かつクリエイティブ） */
+    public static boolean canEditArmor(Player player) {
+        return player.hasPermissions(2) && player.getAbilities().instabuild;
+    }
+
+    /** このアイテムで NPC を編集できるプレイヤーか */
+    public static boolean canUseEditItem(Player player, ItemStack stack) {
+        if (stack.is(Items.PLAYER_HEAD)) return canEdit(player);
+        return isNpcEditItem(stack) && canEditArmor(player);
+    }
+
+    /** NPC に着せられる防具アイテムか（プレイヤーの頭はスキン変更用なので除く） */
+    public static boolean isWearable(ItemStack stack) {
+        if (stack.isEmpty() || stack.is(Items.PLAYER_HEAD)) return false;
+        return Mob.getEquipmentSlotForItem(stack).getType() == EquipmentSlot.Type.ARMOR;
+    }
+
+    /** この NPC 専用の操作に使うアイテムか（ShopEvents でショップを開く処理より優先させる） */
+    public static boolean isNpcEditItem(ItemStack stack) {
+        return stack.is(Items.PLAYER_HEAD) || stack.is(Items.SHEARS) || isWearable(stack);
+    }
+
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!stack.is(Items.PLAYER_HEAD)) {
+        if (!isNpcEditItem(stack)) {
             return super.mobInteract(player, hand);
         }
-        if (!player.hasPermissions(2) && !player.getAbilities().instabuild) {
+        if (!canUseEditItem(player, stack)) {
+            return InteractionResult.PASS;
+        }
+        if (stack.is(Items.SHEARS) && !hasAnyArmor()) {
             return InteractionResult.PASS;
         }
         if (!this.level().isClientSide) {
-            applyHead(player, stack);
+            if (stack.is(Items.PLAYER_HEAD)) {
+                applyHead(player, stack);
+            } else if (stack.is(Items.SHEARS)) {
+                removeAllArmor(player);
+            } else {
+                equipArmor(player, hand, stack);
+            }
         }
         return InteractionResult.sidedSuccess(this.level().isClientSide);
+    }
+
+    // ===== 防具 =====
+
+    private boolean hasAnyArmor() {
+        for (ItemStack armor : this.getArmorSlots()) {
+            if (!armor.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** 手に持った防具を着せる。すでに着ている防具はプレイヤーに返す（サーバー側） */
+    private void equipArmor(Player player, InteractionHand hand, ItemStack stack) {
+        EquipmentSlot slot = Mob.getEquipmentSlotForItem(stack);
+        ItemStack old = this.getItemBySlot(slot);
+
+        ItemStack toWear = stack.copyWithCount(1);
+        // 倒されたときは着せた防具を必ずドロップする
+        this.setItemSlotAndDropWhenKilled(slot, toWear);
+
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+            if (!old.isEmpty()) {
+                giveToPlayer(player, old);
+            }
+        }
+        // 装備音は setItemSlot（onEquipItem）でバニラが鳴らす
+        player.displayClientMessage(Component.literal(toWear.getHoverName().getString() + " を装備させました").withStyle(ChatFormatting.GREEN), true);
+    }
+
+    /** ハサミで右クリック → 防具をすべて外してプレイヤーに返す（サーバー側） */
+    private void removeAllArmor(Player player) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot.getType() != EquipmentSlot.Type.ARMOR) continue;
+            ItemStack armor = this.getItemBySlot(slot);
+            if (armor.isEmpty()) continue;
+            this.setItemSlot(slot, ItemStack.EMPTY);
+            if (!player.getAbilities().instabuild) {
+                giveToPlayer(player, armor);
+            }
+        }
+        this.playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
+        player.displayClientMessage(Component.literal("防具を外しました").withStyle(ChatFormatting.YELLOW), true);
+    }
+
+    private static void giveToPlayer(Player player, ItemStack stack) {
+        if (!player.getInventory().add(stack)) {
+            player.drop(stack, false);
+        }
     }
 
     /** プレイヤーの頭アイテムのスキンを適用する（サーバー側） */

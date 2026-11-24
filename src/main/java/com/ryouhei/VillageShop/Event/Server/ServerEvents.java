@@ -80,8 +80,9 @@ public class ServerEvents {
                 consume(event);
                 return;
             }
-            // ショップNPC にプレイヤーの頭 → スキン変更（ShopNpcEntity 側で処理）
-            if (target instanceof ShopNpcEntity && held == Items.PLAYER_HEAD) {
+            // ショップNPC にプレイヤーの頭 → スキン変更、防具 → 装備、ハサミ → 防具を外す（ShopNpcEntity 側で処理）
+            if (target instanceof ShopNpcEntity
+                    && ShopNpcEntity.canUseEditItem(player, player.getMainHandItem())) {
                 return;
             }
         }
