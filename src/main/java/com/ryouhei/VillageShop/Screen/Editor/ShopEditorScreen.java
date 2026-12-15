@@ -91,6 +91,11 @@ public class ShopEditorScreen extends Screen {
     private Component status = Component.empty();
     /** ショップ画面の見た目 */
     private ShopTheme theme = ShopTheme.DEFAULT;
+    /** 右クリックした NPC（セリフを編集できる）。-1 = なし（コマンドで開いたときなど） */
+    private int npcId = -1;
+    private String npcName = "";
+    private String greeting = "";
+    private Button greetingButton;
     private Button themeButton;
 
     public ShopEditorScreen(CompoundTag data, List<String> objectives) {
@@ -148,6 +153,12 @@ public class ShopEditorScreen extends Screen {
     private void readData(CompoundTag data, List<String> objectives) {
         this.objectives = new ArrayList<>(objectives);
         this.theme = ShopTheme.byId(data.getString("theme"));
+        // スロット保存のあとの更新では NPC の情報は来ないので、来たときだけ書き換える
+        if (data.contains("npcId")) {
+            this.npcId = data.getInt("npcId");
+            this.npcName = data.getString("npcName");
+            this.greeting = data.getString("greeting");
+        }
         for (int i = 0; i < TOTAL; i++) entries[i] = null;
         ListTag items = data.getList("items", Tag.TAG_COMPOUND);
         for (int i = 0; i < items.size(); i++) {
@@ -267,6 +278,13 @@ public class ShopEditorScreen extends Screen {
                 .tooltip(Tooltip.create(Component.literal("ショップ画面の見た目を切り替えます（クリックで次へ）")))
                 .build());
 
+        // NPCのセリフ（右クリックしたときにショップより先に出るもの）
+        greetingButton = addRenderableWidget(Button.builder(Component.literal("セリフを編集"), b -> {
+                    if (npcId >= 0) minecraft.setScreen(new GreetingEditScreen(this, shopName, npcId, npcName, greeting));
+                })
+                .bounds(left + INV_X + 168, top + INV_Y + 92, 120, 12)
+                .build());
+
         pushStateToWidgets();
     }
 
@@ -283,6 +301,10 @@ public class ShopEditorScreen extends Screen {
     private void pushStateToWidgets() {
         if (sellCountBox == null) return; // init 前
         themeButton.setMessage(Component.literal("見た目: " + theme.getDisplayName() + " ▶"));
+        greetingButton.active = npcId >= 0;
+        greetingButton.setTooltip(Tooltip.create(Component.literal(npcId >= 0
+                ? npcName + " のセリフを編集します" + (greeting.isEmpty() ? "（今はなし）" : "")
+                : "NPCをスニーク＋右クリック、またはショップ画面の「編集」から開いたときに使えます")));
         sellCountBox.setValue(sellCountStr);
         limitBox.setValue(limitStr);
         for (int i = 0; i < COSTS; i++) {

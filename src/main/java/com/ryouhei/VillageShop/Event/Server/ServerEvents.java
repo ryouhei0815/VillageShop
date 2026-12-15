@@ -100,7 +100,7 @@ public class ServerEvents {
                 // まだ紐づいていない → ショップ一覧から選んで紐づける
                 ShopEditorService.openList(player, target.getId());
             } else {
-                ShopEditorService.openEditor(player, shopName);
+                ShopEditorService.openEditor(player, shopName, target);   // 右クリックしたNPCのセリフも編集できる
             }
             return;
         }

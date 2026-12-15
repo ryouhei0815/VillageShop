@@ -140,7 +140,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         // 編集ボタンは、編集できる人（OP かどうかはサーバーが判定して送ってくる）がクリエイティブのときだけ
         if (player != null && ClientShopData.canEdit() && player.isCreative()) {
             addRenderableWidget(new ThemedButton(leftPos + imageWidth - 36, topPos + 3, 32, 12, Component.literal("編集"), b ->
-                    NetworkHandler.sendToServer(new RequestShopEditorPacket(ClientShopData.getCurrentShopName())), null, ClientShopData::getTheme));
+                    NetworkHandler.sendToServer(new RequestShopEditorPacket(ClientShopData.getCurrentShopName(), -1, ClientShopData.getNpcId())), null, ClientShopData::getTheme));
         }
 
         int px = panelX();

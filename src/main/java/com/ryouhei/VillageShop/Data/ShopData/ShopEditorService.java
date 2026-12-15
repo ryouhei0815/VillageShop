@@ -51,18 +51,49 @@ public class ShopEditorService {
         }
         ShopBinding.setShopName(entity, shopName);
         player.sendSystemMessage(Component.literal(entity.getName().getString() + " にショップ '" + shopName + "' を紐づけました").withStyle(ChatFormatting.GREEN));
-        openEditor(player, shopName);
+        openEditor(player, shopName, entity);
     }
 
     /** エディタ画面を開く（ショップが無ければ作成） */
     public static void openEditor(ServerPlayer player, String shopName) {
+        openEditor(player, shopName, null);
+    }
+
+    /**
+     * エディタを開く。npc を渡すと（右クリックした NPC など）、そのNPCのセリフもエディタで編集できる
+     */
+    public static void openEditor(ServerPlayer player, String shopName, Entity npc) {
         if (!canEdit(player)) return;
         if (!isValidName(shopName)) {
             player.sendSystemMessage(Component.literal("ショップ名が不正です").withStyle(ChatFormatting.RED));
             return;
         }
         ServerShopData shop = ShopDataManager.getInstance().getOrCreateShop(shopName);
-        NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
+        CompoundTag data = shop.getDataTag();
+        if (npc != null && npc.distanceToSqr(player) <= 16 * 16) {
+            data.putInt("npcId", npc.getId());
+            data.putString("npcName", npc.getName().getString());
+            data.putString("greeting", ShopBinding.getGreeting(npc));
+        }
+        NetworkHandler.sendToPlayer(new OpenShopEditorPacket(data, getObjectiveNames(player)), player);
+    }
+
+    /** エディタからNPCのセリフを変更（空なら消す）。保存したらエディタに戻す */
+    public static void setGreeting(ServerPlayer player, String shopName, int entityId, String greeting) {
+        if (!canEdit(player)) {
+            player.sendSystemMessage(Component.literal("権限がありません").withStyle(ChatFormatting.RED));
+            return;
+        }
+        Entity entity = player.level().getEntity(entityId);
+        if (entity == null || entity.distanceToSqr(player) > 16 * 16) {
+            player.sendSystemMessage(Component.literal("対象のNPCが見つかりません（近くで開き直してください）").withStyle(ChatFormatting.RED));
+            return;
+        }
+        ShopBinding.setGreeting(entity, greeting);
+        boolean cleared = ShopBinding.getGreeting(entity).isEmpty();
+        player.displayClientMessage(Component.literal(entity.getName().getString()
+                + (cleared ? " のセリフを消しました" : " のセリフを保存しました")).withStyle(ChatFormatting.GREEN), true);
+        openEditor(player, shopName, entity);
     }
 
     /** UI からのスロット保存（entry が null なら削除） */
