@@ -3,6 +3,7 @@ package com.ryouhei.VillageShop.Screen;
 import com.ryouhei.VillageShop.Data.ShopData.ClientShopData;
 import com.ryouhei.VillageShop.Screen.Editor.ShopEditorScreen;
 import com.ryouhei.VillageShop.Screen.Editor.ShopListScreen;
+import com.ryouhei.VillageShop.Screen.Shop.GreetingScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.api.distmarker.Dist;
@@ -18,6 +19,14 @@ public class ClientPacketHandler {
         if (Minecraft.getInstance().player == null) return;
         ClientShopData.setShopData(data);
         ClientShopData.setCurrentPage(0);
+        ClientShopData.setNpcId(data.contains("npcId") ? data.getInt("npcId") : -1);
+        // NPC にセリフがあれば、先にセリフ画面（最後まで進むとショップが開く）
+        String greeting = data.getString("greeting");
+        if (!greeting.isEmpty()) {
+            Minecraft.getInstance().setScreen(new GreetingScreen(greeting, data.getInt("npcId"),
+                    data.getString("npcName"), ClientShopData.getTheme()));
+            return;
+        }
         ScreenManager.shopUI();
     }
 

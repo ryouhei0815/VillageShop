@@ -15,14 +15,20 @@ import java.util.*;
 public class ShopData {
     public static final int MAX_COSTS = 4;
     public static final int MAX_SELL_COUNT = 6400;
+    public static final int MAX_LIMIT = 999999;
 
     private final int slotNo;
     private final ItemStack itemStack;     // 販売アイテム（count は sellCount で管理）
     private final int sellCount;
     private final List<ShopCost> costs;    // 最大4つ
     private final boolean requiresAll;     // true: すべて必要 / false: いずれか1つ
+    private final int limit;               // 1人あたりの購入回数の上限（0 = 無制限）
 
     public ShopData(ItemStack itemStack, int sellCount, List<ShopCost> costs, boolean requiresAll, int slot) {
+        this(itemStack, sellCount, costs, requiresAll, slot, 0);
+    }
+
+    public ShopData(ItemStack itemStack, int sellCount, List<ShopCost> costs, boolean requiresAll, int slot, int limit) {
         ItemStack copy = itemStack.copy();
         copy.setCount(1);
         this.itemStack = copy;
@@ -34,6 +40,7 @@ public class ShopData {
         this.costs = Collections.unmodifiableList(list);
         this.requiresAll = requiresAll;
         this.slotNo = slot;
+        this.limit = Math.max(0, Math.min(MAX_LIMIT, limit));
     }
 
     /** 旧形式（通貨2つ）との互換コンストラクタ */
@@ -78,13 +85,27 @@ public class ShopData {
         return slotNo;
     }
 
+    /** 1人あたりの購入回数の上限（0 = 無制限） */
+    public int getLimit() {
+        return limit;
+    }
+
+    public boolean hasLimit() {
+        return limit > 0;
+    }
+
+    /** あと何回買えるか（purchased = これまでに買った回数。無制限なら Integer.MAX_VALUE） */
+    public int getRemaining(int purchased) {
+        return hasLimit() ? Math.max(0, limit - purchased) : Integer.MAX_VALUE;
+    }
+
     public boolean isSellable() {
         return !itemStack.isEmpty();
     }
 
     // 新しい値で作り直すヘルパー
     public ShopData withSell(ItemStack item, int count) {
-        return new ShopData(item, count, costs, requiresAll, slotNo);
+        return new ShopData(item, count, costs, requiresAll, slotNo, limit);
     }
 
     public ShopData withCost(int index, ShopCost cost) {
@@ -95,11 +116,15 @@ public class ShopData {
         } else if (cost != null) {
             list.add(cost);
         }
-        return new ShopData(itemStack, sellCount, list, requiresAll, slotNo);
+        return new ShopData(itemStack, sellCount, list, requiresAll, slotNo, limit);
     }
 
     public ShopData withRequiresAll(boolean all) {
-        return new ShopData(itemStack, sellCount, costs, all, slotNo);
+        return new ShopData(itemStack, sellCount, costs, all, slotNo, limit);
+    }
+
+    public ShopData withLimit(int newLimit) {
+        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, newLimit);
     }
 
     // ===== NBT =====
@@ -113,6 +138,7 @@ public class ShopData {
         tag.put("costs", list);
         tag.putBoolean("requiresAll", requiresAll);
         tag.putInt("slot", slotNo);
+        if (limit > 0) tag.putInt("limit", limit);
         return tag;
     }
 
@@ -128,7 +154,7 @@ public class ShopData {
             for (int i = 0; i < list.size(); i++) {
                 costs.add(ShopCost.fromNbt(list.getCompound(i)));
             }
-            return new ShopData(itemStack, sellCount, costs, tag.getBoolean("requiresAll"), slotNo);
+            return new ShopData(itemStack, sellCount, costs, tag.getBoolean("requiresAll"), slotNo, tag.getInt("limit"));
         }
 
         // 旧形式（currency1 / currency2 / requiresBoth）

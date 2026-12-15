@@ -49,7 +49,17 @@ public class ShopTransaction {
         ShopData shopData = shopDataOpt.get();
 
         boolean buyMax = times == BUY_MAX;
-        int limit = buyMax ? MAX_TIMES : Math.max(1, Math.min(times, MAX_TIMES));
+        int requested = buyMax ? MAX_TIMES : Math.max(1, Math.min(times, MAX_TIMES));
+
+        // 1人あたりの購入上限
+        int remaining = shopData.getRemaining(shop.getPurchased(player.getUUID(), slotIndex));
+        if (remaining <= 0) {
+            player.sendSystemMessage(Component.literal("この商品は購入上限（" + shopData.getLimit() + "回）に達しています").withStyle(ChatFormatting.RED));
+            shop.syncToPlayer(player);
+            return;
+        }
+        int limit = Math.min(requested, remaining);
+        boolean cappedByLimit = limit < requested;
         ScoreProvider scores = ScoreProvider.server();
 
         int bought = 0;
@@ -69,6 +79,8 @@ public class ShopTransaction {
             bought++;
         }
 
+        shop.addPurchased(player.getUUID(), slotIndex, shopData.hasLimit() ? bought : 0);
+
         if (bought == 0) {
             if (inventoryFull) {
                 player.sendSystemMessage(Component.literal("インベントリに空きがありません").withStyle(ChatFormatting.RED));
@@ -86,7 +98,10 @@ public class ShopTransaction {
         player.sendSystemMessage(Component.literal("購入完了: " + itemName + " × " + total
                 + (bought > 1 ? " (" + bought + "回)" : "")).withStyle(ChatFormatting.GREEN));
 
-        if (!buyMax && bought < limit) {
+        if (cappedByLimit && bought == limit) {
+            player.sendSystemMessage(Component.literal("購入上限（" + shopData.getLimit() + "回）に達したため " + bought + " 回で終了しました")
+                    .withStyle(ChatFormatting.YELLOW));
+        } else if (!buyMax && bought < limit) {
             player.sendSystemMessage(Component.literal("支払いが足りないため " + bought + "/" + limit + " 回で終了しました")
                     .withStyle(ChatFormatting.YELLOW));
         } else if (buyMax && inventoryFull) {
@@ -94,7 +109,7 @@ public class ShopTransaction {
                     .withStyle(ChatFormatting.YELLOW));
         }
 
-        // スコアの表示を更新するため再同期
+        // スコア・購入回数の表示を更新するため再同期
         shop.syncToPlayer(player);
     }
 

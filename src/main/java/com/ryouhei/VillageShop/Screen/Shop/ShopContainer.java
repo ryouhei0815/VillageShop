@@ -27,30 +27,12 @@ public class ShopContainer extends AbstractContainerMenu {
         this.inventory = inventory;
 
         for(int i = 0; i < size; ++i) {
-            int row = i / 9;
-            int column = i % 9;
+            int row = i / Main.SlotColumns;
+            int column = i % Main.SlotColumns;
             this.addSlot(new ShopSlot(inventory, i, 8 + column * 18, 18 + row * 18));
         }
 
-        // プレイヤーインベントリのオフセットを計算
-        int inventoryStartY = 32 +(18*size/9); // ショップスロットの下+余白
-
-        // メインインベントリ（3行）
-        for(int row = 0; row < 3; ++row) {
-            for(int column = 0; column < 9; ++column) {
-                int index = column + row * 9 + 9;
-                int x = 8 + column * 18;
-                int y = inventoryStartY + row * 18;
-                this.addSlot(new Slot(playerInventory, index, x, y));
-            }
-        }
-
-        // ホットバー
-        int hotbarY = inventoryStartY + 58; // メインインベントリの下
-        for(int column = 0; column < 9; ++column) {
-            int x = 8 + column * 18;
-            this.addSlot(new Slot(playerInventory, column, x, hotbarY));
-        }
+        // プレイヤーのインベントリはショップ画面に表示しない
     }
 
     @Override
@@ -71,8 +53,7 @@ public class ShopContainer extends AbstractContainerMenu {
             // ショップスロットのクリック処理
             super.clicked(slotId, button, clickType, player);
         } else {
-            // プレイヤーインベントリのクリックは無視
-            // 何もしない
+            // ショップスロット以外は何もしない
         }
     }
 }

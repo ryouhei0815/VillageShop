@@ -11,6 +11,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.scores.Objective;
 
+import com.ryouhei.VillageShop.Screen.Shop.ShopTheme;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,13 +84,29 @@ public class ShopEditorService {
                 player.displayClientMessage(Component.literal("販売アイテムが空です").withStyle(ChatFormatting.RED), true);
                 return;
             }
-            ShopData fixed = new ShopData(parsed.getBaseItem(), parsed.getSellCount(), parsed.getCosts(), parsed.requiresAllCosts(), slot);
+            ShopData fixed = new ShopData(parsed.getBaseItem(), parsed.getSellCount(), parsed.getCosts(), parsed.requiresAllCosts(), slot, parsed.getLimit());
             shop.setShopItem(slot, fixed);
             player.displayClientMessage(Component.literal("スロット " + slot + " を保存しました").withStyle(ChatFormatting.GREEN), true);
         }
 
         shop.syncToAllPlayers();
         // エディタに最新状態を返す
+        NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
+    }
+
+    /** エディタから見た目（テーマ）を変更 */
+    public static void setTheme(ServerPlayer player, String shopName, String themeId) {
+        if (!canEdit(player)) {
+            player.sendSystemMessage(Component.literal("権限がありません").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!isValidName(shopName) || !ShopTheme.isValidId(themeId)) return;
+
+        ServerShopData shop = ShopDataManager.getInstance().getOrCreateShop(shopName);
+        ShopTheme theme = ShopTheme.byId(themeId);
+        shop.setTheme(theme);
+        player.displayClientMessage(Component.literal("見た目を「" + theme.getDisplayName() + "」にしました").withStyle(ChatFormatting.GREEN), true);
+        shop.syncToAllPlayers();
         NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
     }
 

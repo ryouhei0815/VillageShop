@@ -10,7 +10,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class NetworkHandler {
-    private static final String PROTOCOL = "2.2";
+    private static final String PROTOCOL = "2.3";
     private static SimpleChannel INSTANCE;
 
     private static int packetID = 0;
@@ -45,6 +45,12 @@ public class NetworkHandler {
                 .decoder(SaveShopSlotPacket::new)
                 .encoder(SaveShopSlotPacket::toBytes)
                 .consumerMainThread(SaveShopSlotPacket::handle)
+                .add();
+
+        INSTANCE.messageBuilder(SetShopThemePacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(SetShopThemePacket::new)
+                .encoder(SetShopThemePacket::toBytes)
+                .consumerMainThread(SetShopThemePacket::handle)
                 .add();
 
         // サーバー → クライアント

@@ -12,6 +12,7 @@ import com.ryouhei.VillageShop.net.ShopPackets.OpenShopGuiPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -115,7 +116,16 @@ public class ServerEvents {
             }
             return;
         }
-        NetworkHandler.sendToPlayer(new OpenShopGuiPacket(shop.getDataTagFor(player)), player);
+        CompoundTag data = shop.getDataTagFor(player);
+        // クリックした NPC（ショップ画面の右下に店番として表示する）
+        data.putInt("npcId", target.getId());
+        data.putString("npcName", target.getName().getString());
+        // ショップを開く前のセリフ（スニークしながら右クリックで飛ばせる）
+        String greeting = ShopBinding.getGreeting(target);
+        if (!greeting.isEmpty() && !player.isShiftKeyDown()) {
+            data.putString("greeting", greeting);
+        }
+        NetworkHandler.sendToPlayer(new OpenShopGuiPacket(data), player);
     }
 
     /** イベントをキャンセルし、オフハンドでの再処理もさせない */

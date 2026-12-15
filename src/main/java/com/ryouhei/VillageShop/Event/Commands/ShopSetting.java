@@ -11,6 +11,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.ryouhei.VillageShop.Data.ShopData.*;
 import com.ryouhei.VillageShop.Main;
+import com.ryouhei.VillageShop.Screen.Shop.ShopTheme;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -19,6 +20,7 @@ import net.minecraft.commands.arguments.ObjectiveArgument;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.Objective;
@@ -29,9 +31,12 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * slot は 0〜359（ページ番号*36 + ページ内の位置。1ページ目=0〜35、2ページ目=36〜71 ...）
+ * slot は 0〜431（ページ番号*72 + ページ内の位置。1ページ目=0〜71、2ページ目=72〜143 ...。1ページは横12×縦6）
  * /villageShop bind <targets> <shopName>                       … エンティティに shopName タグを付ける
  * /villageShop unbind <targets>                                … shopName タグを外す
+ * /villageShop greeting set <targets> <text>                    … ショップを開く前のセリフ（「|」でページ区切り、「\n」で改行）
+ * /villageShop greeting clear <targets>                         … セリフを消す
+ * /villageShop greeting show <target>                           … セリフを表示
  * /villageShop edit [shopName]                                  … 設定UIを開く
  * /villageShop shop create|delete|list
  * /villageShop setting <shop> clear
@@ -46,6 +51,9 @@ import java.util.Optional;
  * /villageShop setting <shop> cost <slot> <1-4> score <objective> <amount> player|team
  * /villageShop setting <shop> cost <slot> <1-4> remove
  * /villageShop setting <shop> mode <slot> all|any
+ * /villageShop setting <shop> limit <slot> <count>              … 1人あたりの購入回数の上限（0 = 無制限）
+ * /villageShop setting <shop> resetcount <slot> [targets]       … 購入回数をリセット（省略で全員）
+ * /villageShop setting <shop> theme <theme>                     … ショップ画面の見た目（wood / vanilla / villager / ...）
  */
 public class ShopSetting {
 
@@ -53,6 +61,11 @@ public class ShopSetting {
 
     private static final SuggestionProvider<CommandSourceStack> SHOP_SUGGEST = (context, builder) -> {
         ShopDataManager.getInstance().getAllShopNames().forEach(builder::suggest);
+        return builder.buildFuture();
+    };
+
+    private static final SuggestionProvider<CommandSourceStack> THEME_SUGGEST = (context, builder) -> {
+        for (ShopTheme t : ShopTheme.values()) builder.suggest(t.getId(), Component.literal(t.getDisplayName()));
         return builder.buildFuture();
     };
 
@@ -92,6 +105,39 @@ public class ShopSetting {
                                                             targets.size() + " 体にショップ '" + shopName + "' を紐づけました"), true);
                                                     return targets.size();
                                                 }))))
+                        // ===== ショップを開く前のセリフ =====
+                        .then(Commands.literal("greeting")
+                                .then(Commands.literal("set")
+                                        .then(Commands.argument("targets", EntityArgument.entities())
+                                                .then(Commands.argument("text", StringArgumentType.greedyString())
+                                                        .executes(ctx -> {
+                                                            String text = StringArgumentType.getString(ctx, "text");
+                                                            Collection<? extends Entity> targets = EntityArgument.getEntities(ctx, "targets");
+                                                            for (Entity e : targets) ShopBinding.setGreeting(e, text);
+                                                            ctx.getSource().sendSuccess(() -> Component.literal(
+                                                                    targets.size() + " 体にセリフを設定しました"), true);
+                                                            return targets.size();
+                                                        }))))
+                                .then(Commands.literal("clear")
+                                        .then(Commands.argument("targets", EntityArgument.entities())
+                                                .executes(ctx -> {
+                                                    Collection<? extends Entity> targets = EntityArgument.getEntities(ctx, "targets");
+                                                    for (Entity e : targets) ShopBinding.setGreeting(e, null);
+                                                    ctx.getSource().sendSuccess(() -> Component.literal(
+                                                            targets.size() + " 体のセリフを消しました"), true);
+                                                    return targets.size();
+                                                })))
+                                .then(Commands.literal("show")
+                                        .then(Commands.argument("target", EntityArgument.entity())
+                                                .executes(ctx -> {
+                                                    Entity e = EntityArgument.getEntity(ctx, "target");
+                                                    String g = ShopBinding.getGreeting(e);
+                                                    ctx.getSource().sendSuccess(() -> Component.literal(g.isEmpty()
+                                                            ? e.getName().getString() + " にはセリフがありません"
+                                                            : e.getName().getString() + " のセリフ: " + g), false);
+                                                    return 1;
+                                                }))))
+
                         .then(Commands.literal("unbind")
                                 .then(Commands.argument("targets", EntityArgument.entities())
                                         .executes(ctx -> {
@@ -190,6 +236,8 @@ public class ShopSetting {
                                                                     "スロット " + slot + ": " + d.getBaseItem().getHoverName().getString() + " × " + d.getSellCount()), false);
                                                             ctx.getSource().sendSuccess(() -> Component.literal(
                                                                     "  支払い: " + (d.requiresAllCosts() ? "すべて必要" : "いずれか1つ")), false);
+                                                            ctx.getSource().sendSuccess(() -> Component.literal(
+                                                                    "  購入上限: " + (d.hasLimit() ? "1人 " + d.getLimit() + " 回" : "なし")), false);
                                                             List<ShopCost> costs = d.getCosts();
                                                             for (int i = 0; i < costs.size(); i++) {
                                                                 String line = "  コスト" + (i + 1) + ": " + costs.get(i).getDescription();
@@ -272,6 +320,26 @@ public class ShopSetting {
                                                 .then(slotArg()
                                                         .then(Commands.literal("all").executes(ctx -> setMode(ctx, true)))
                                                         .then(Commands.literal("any").executes(ctx -> setMode(ctx, false)))))
+
+                                        // limit（1人あたりの購入回数の上限）
+                                        .then(Commands.literal("limit")
+                                                .then(slotArg()
+                                                        .then(Commands.argument("count", IntegerArgumentType.integer(0, ShopData.MAX_LIMIT))
+                                                                .executes(ShopSetting::setLimit))))
+
+                                        // resetcount（購入回数のリセット）
+                                        .then(Commands.literal("resetcount")
+                                                .then(slotArg()
+                                                        .executes(ctx -> resetCount(ctx, false))
+                                                        .then(Commands.argument("targets", EntityArgument.players())
+                                                                .executes(ctx -> resetCount(ctx, true)))))
+
+                                        // theme（ショップ画面の見た目）
+                                        .then(Commands.literal("theme")
+                                                .executes(ShopSetting::showTheme)
+                                                .then(Commands.argument("theme", StringArgumentType.word())
+                                                        .suggests(THEME_SUGGEST)
+                                                        .executes(ShopSetting::setTheme)))
                                 ))
         );
     }
@@ -393,6 +461,70 @@ public class ShopSetting {
 
         ctx.getSource().sendSuccess(() -> Component.literal("スロット " + slot + " の価格: " + updated.getCurrencyInfo()), true);
         return 1;
+    }
+
+    private static int setLimit(CommandContext<CommandSourceStack> ctx) {
+        int slot = IntegerArgumentType.getInteger(ctx, "slot");
+        int count = IntegerArgumentType.getInteger(ctx, "count");
+        ServerShopData shop = shop(ctx);
+        Optional<ShopData> current = shop.getShopItem(slot);
+        if (current.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("スロット " + slot + " は空です"));
+            return 0;
+        }
+        shop.setShopItem(slot, current.get().withLimit(count));
+        shop.syncToAllPlayers();
+        ctx.getSource().sendSuccess(() -> Component.literal(count > 0
+                ? "スロット " + slot + " の購入上限を1人 " + count + " 回にしました"
+                : "スロット " + slot + " の購入上限をなしにしました"), true);
+        return 1;
+    }
+
+    private static int showTheme(CommandContext<CommandSourceStack> ctx) {
+        ServerShopData shop = shop(ctx);
+        ShopTheme current = shop.getTheme();
+        StringBuilder sb = new StringBuilder();
+        for (ShopTheme t : ShopTheme.values()) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(t.getId()).append("(").append(t.getDisplayName()).append(")");
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("ショップ '" + shop.getShopName() + "' の見た目: "
+                + current.getId() + "（" + current.getDisplayName() + "）"), false);
+        ctx.getSource().sendSuccess(() -> Component.literal("選べる見た目: " + sb), false);
+        return 1;
+    }
+
+    private static int setTheme(CommandContext<CommandSourceStack> ctx) {
+        String id = StringArgumentType.getString(ctx, "theme");
+        if (!ShopTheme.isValidId(id)) {
+            ctx.getSource().sendFailure(Component.literal("見た目 '" + id + "' はありません"));
+            return 0;
+        }
+        ServerShopData shop = shop(ctx);
+        ShopTheme theme = ShopTheme.byId(id);
+        shop.setTheme(theme);
+        shop.syncToAllPlayers();
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "ショップ '" + shop.getShopName() + "' の見た目を「" + theme.getDisplayName() + "」にしました"), true);
+        return 1;
+    }
+
+    private static int resetCount(CommandContext<CommandSourceStack> ctx, boolean withTargets) throws CommandSyntaxException {
+        int slot = IntegerArgumentType.getInteger(ctx, "slot");
+        ServerShopData shop = shop(ctx);
+        int reset = 0;
+        if (withTargets) {
+            for (ServerPlayer p : EntityArgument.getPlayers(ctx, "targets")) {
+                reset += shop.resetPurchased(slot, p.getUUID());
+            }
+        } else {
+            reset = shop.resetPurchased(slot, null);
+        }
+        shop.syncToAllPlayers();
+        int n = reset;
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "スロット " + slot + " の購入回数をリセットしました（" + n + " 人）"), true);
+        return n;
     }
 
     private static int setMode(CommandContext<CommandSourceStack> ctx, boolean all) {

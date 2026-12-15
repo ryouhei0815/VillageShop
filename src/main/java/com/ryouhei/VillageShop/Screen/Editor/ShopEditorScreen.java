@@ -6,9 +6,12 @@ import com.ryouhei.VillageShop.Main;
 import com.ryouhei.VillageShop.net.NetworkHandler;
 import com.ryouhei.VillageShop.net.ShopPackets.RequestShopEditorPacket;
 import com.ryouhei.VillageShop.net.ShopPackets.SaveShopSlotPacket;
+import com.ryouhei.VillageShop.net.ShopPackets.SetShopThemePacket;
+import com.ryouhei.VillageShop.Screen.Shop.ShopTheme;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
@@ -27,14 +30,15 @@ import java.util.function.Predicate;
 /**
  * ショップ編集画面（OP用）
  *
- * 左上 : ショップの36スロット（クリックで編集対象を選択）
+ * 左上 : ショップの1ページ分のスロット（横12×縦6。クリックで編集対象を選択）
  * 左下 : 自分のインベントリ（クリックで選択中の欄にアイテムを設定）
  * 右   : 販売アイテム / 支払い条件 / コスト1〜4 の設定
  */
 @OnlyIn(Dist.CLIENT)
 public class ShopEditorScreen extends Screen {
-    private static final int W = 420;
-    private static final int H = 214;
+    private static final int W = 472;
+    private static final int COLS = Main.SlotColumns;
+    private static final int ROWS = Main.SlotRows;
     private static final int SLOTS = Main.SlotSize;        // 1ページのスロット数
     private static final int TOTAL = Main.TotalSlots;      // 全スロット数
     private static final int MAX_PAGES = Main.MaxPages;
@@ -42,8 +46,10 @@ public class ShopEditorScreen extends Screen {
 
     // 座標（パネル左上からの相対）
     private static final int GRID_X = 8, GRID_Y = 20;
-    private static final int INV_X = 8, INV_Y = 108;
-    private static final int PX = 180;
+    // 自分のインベントリはスロットの下に 横9×縦4（上3段 = 9〜35、最下段 = ホットバー0〜8）
+    private static final int INV_X = 8, INV_Y = GRID_Y + ROWS * 18 + 14;
+    private static final int H = INV_Y + 108;
+    private static final int PX = 232;
     private static final int SELL_Y = 32;
     private static final int MODE_Y = 54;
     private static final int ROW_Y = 78, ROW_H = 24;
@@ -64,6 +70,7 @@ public class ShopEditorScreen extends Screen {
     // ===== 編集中の状態（画面リサイズで widget が作り直されても保持する） =====
     private ItemStack editSell = ItemStack.EMPTY;
     private String sellCountStr = "1";
+    private String limitStr = "0";
     private boolean editAll = true;
     private final ShopCost.Type[] editTypes = new ShopCost.Type[COSTS]; // null = なし
     private final ItemStack[] editCostItems = new ItemStack[COSTS];
@@ -73,6 +80,7 @@ public class ShopEditorScreen extends Screen {
 
     // ===== widget =====
     private EditBox sellCountBox;
+    private EditBox limitBox;
     private Button modeButton;
     private final Button[] typeButtons = new Button[COSTS];
     private final EditBox[] itemCountBoxes = new EditBox[COSTS];
@@ -81,6 +89,9 @@ public class ShopEditorScreen extends Screen {
     private final EditBox[] scoreAmountBoxes = new EditBox[COSTS];
 
     private Component status = Component.empty();
+    /** ショップ画面の見た目 */
+    private ShopTheme theme = ShopTheme.DEFAULT;
+    private Button themeButton;
 
     public ShopEditorScreen(CompoundTag data, List<String> objectives) {
         super(Component.literal("ショップ編集"));
@@ -136,6 +147,7 @@ public class ShopEditorScreen extends Screen {
 
     private void readData(CompoundTag data, List<String> objectives) {
         this.objectives = new ArrayList<>(objectives);
+        this.theme = ShopTheme.byId(data.getString("theme"));
         for (int i = 0; i < TOTAL; i++) entries[i] = null;
         ListTag items = data.getList("items", Tag.TAG_COMPOUND);
         for (int i = 0; i < items.size(); i++) {
@@ -161,12 +173,14 @@ public class ShopEditorScreen extends Screen {
         if (d == null) {
             editSell = ItemStack.EMPTY;
             sellCountStr = "1";
+            limitStr = "0";
             editAll = true;
             return;
         }
 
         editSell = d.getBaseItem();
         sellCountStr = String.valueOf(d.getSellCount());
+        limitStr = String.valueOf(d.getLimit());
         editAll = d.requiresAllCosts();
         List<ShopCost> costs = d.getCosts();
         for (int i = 0; i < costs.size() && i < COSTS; i++) {
@@ -202,6 +216,11 @@ public class ShopEditorScreen extends Screen {
 
         sellCountBox = numberBox(px + 64, top + SELL_Y + 1, 44, "個数");
         sellCountBox.setResponder(s -> sellCountStr = s);
+
+        limitBox = numberBox(px + 191, top + SELL_Y + 1, 44, "無制限");
+        limitBox.setResponder(s -> limitStr = s);
+        limitBox.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.literal("1人あたりの購入回数の上限（0 または空欄 = 無制限）")));
 
         modeButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
             editAll = !editAll;
@@ -241,6 +260,13 @@ public class ShopEditorScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("閉じる"), b -> onClose())
                 .bounds(px + 177, top + BTN_Y, 56, 20).build());
 
+        // ショップ画面の見た目（押すたびに次のテーマへ）
+        themeButton = addRenderableWidget(Button.builder(Component.empty(), b ->
+                        NetworkHandler.sendToServer(new SetShopThemePacket(shopName, theme.next().getId())))
+                .bounds(left + INV_X, top + INV_Y + 92, 164, 12)
+                .tooltip(Tooltip.create(Component.literal("ショップ画面の見た目を切り替えます（クリックで次へ）")))
+                .build());
+
         pushStateToWidgets();
     }
 
@@ -256,7 +282,9 @@ public class ShopEditorScreen extends Screen {
     /** 編集状態 → widget に反映 */
     private void pushStateToWidgets() {
         if (sellCountBox == null) return; // init 前
+        themeButton.setMessage(Component.literal("見た目: " + theme.getDisplayName() + " ▶"));
         sellCountBox.setValue(sellCountStr);
+        limitBox.setValue(limitStr);
         for (int i = 0; i < COSTS; i++) {
             itemCountBoxes[i].setValue(itemCountStrs[i]);
             objectiveBoxes[i].setValue(objectiveStrs[i]);
@@ -350,7 +378,8 @@ public class ShopEditorScreen extends Screen {
             }
         }
 
-        ShopData data = new ShopData(editSell, sellCount, costs, editAll, selectedSlot);
+        int limit = parse(limitStr, 0, 0, ShopData.MAX_LIMIT);
+        ShopData data = new ShopData(editSell, sellCount, costs, editAll, selectedSlot, limit);
         NetworkHandler.sendToServer(new SaveShopSlotPacket(shopName, selectedSlot, data.toNbt()));
         setStatus("スロット " + selectedSlot + " を保存しました", ChatFormatting.DARK_GREEN);
     }
@@ -370,8 +399,8 @@ public class ShopEditorScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         // ショップスロット
         for (int i = 0; i < SLOTS; i++) {
-            int x = left + GRID_X + (i % 9) * 18;
-            int y = top + GRID_Y + (i / 9) * 18;
+            int x = left + GRID_X + (i % COLS) * 18;
+            int y = top + GRID_Y + (i / COLS) * 18;
             if (EditorWidgets.inside(mx, my, x, y, 18, 18)) {
                 loadSlot(page * SLOTS + i);
                 pushStateToWidgets();
@@ -458,8 +487,8 @@ public class ShopEditorScreen extends Screen {
 
         // ---- ショップスロット ----
         for (int i = 0; i < SLOTS; i++) {
-            int x = left + GRID_X + (i % 9) * 18;
-            int y = top + GRID_Y + (i / 9) * 18;
+            int x = left + GRID_X + (i % COLS) * 18;
+            int y = top + GRID_Y + (i / COLS) * 18;
             EditorWidgets.drawSlot(g, x, y);
             ShopData e = entries[page * SLOTS + i];
             if (e != null) {
@@ -471,8 +500,8 @@ public class ShopEditorScreen extends Screen {
         }
         if (selectedSlot / SLOTS == page) {
             int local = selectedSlot % SLOTS;
-            int selX = left + GRID_X + (local % 9) * 18;
-            int selY = top + GRID_Y + (local / 9) * 18;
+            int selX = left + GRID_X + (local % COLS) * 18;
+            int selY = top + GRID_Y + (local / COLS) * 18;
             EditorWidgets.drawHighlight(g, selX, selY, 0xFFFFFF00);
         }
 
@@ -499,6 +528,7 @@ public class ShopEditorScreen extends Screen {
         g.drawString(font, "販売", px, top + SELL_Y + 5, 0x404040, false);
         drawItemField(g, px + 40, top + SELL_Y, editSell, focusedField == 0);
         g.drawString(font, "×", px + 59, top + SELL_Y + 5, 0x404040, false);
+        g.drawString(font, "購入上限", px + 188 - font.width("購入上限"), top + SELL_Y + 5, 0x404040, false);
 
         for (int i = 0; i < COSTS; i++) {
             int y = top + ROW_Y + i * ROW_H;
@@ -509,7 +539,7 @@ public class ShopEditorScreen extends Screen {
             }
         }
 
-        g.drawString(font, status, px, top + BTN_Y + 24, 0xFFFFFF, false);
+        g.drawString(font, status, px, top + BTN_Y + 22, 0xFFFFFF, false);
 
         super.render(g, mouseX, mouseY, partialTick);
 
@@ -525,8 +555,8 @@ public class ShopEditorScreen extends Screen {
     private void renderHoverTooltip(GuiGraphics g, int mx, int my) {
         // ショップスロット
         for (int i = 0; i < SLOTS; i++) {
-            int x = left + GRID_X + (i % 9) * 18;
-            int y = top + GRID_Y + (i / 9) * 18;
+            int x = left + GRID_X + (i % COLS) * 18;
+            int y = top + GRID_Y + (i / COLS) * 18;
             if (EditorWidgets.inside(mx, my, x, y, 18, 18) && entries[page * SLOTS + i] != null) {
                 ShopData d = entries[page * SLOTS + i];
                 List<Component> lines = new ArrayList<>();
@@ -536,6 +566,7 @@ public class ShopEditorScreen extends Screen {
                     lines.add(Component.literal(" - " + c.getDescription()).withStyle(ChatFormatting.YELLOW));
                 }
                 if (d.getCosts().isEmpty()) lines.add(Component.literal(" 無料").withStyle(ChatFormatting.YELLOW));
+                if (d.hasLimit()) lines.add(Component.literal("購入上限: 1人 " + d.getLimit() + " 回").withStyle(ChatFormatting.AQUA));
                 g.renderComponentTooltip(font, lines, mx, my);
                 return;
             }

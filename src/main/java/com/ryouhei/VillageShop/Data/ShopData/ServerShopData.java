@@ -9,8 +9,11 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.server.ServerLifecycleHooks;
+
+import com.ryouhei.VillageShop.Screen.Shop.ShopTheme;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -18,14 +21,21 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.UUID;
 
 public class ServerShopData {
     private static final int MAX_SLOTS = Main.TotalSlots;
     private final String shopName;
     private final ShopData[] shopItems;
+    /** プレイヤーごとの購入回数（UUID → スロット番号 → 回数）。購入上限の判定に使う */
+    private final Map<UUID, Map<Integer, Integer>> purchases = new HashMap<>();
+    /** ショップ画面の見た目（ShopTheme の id） */
+    private String theme = ShopTheme.DEFAULT.getId();
     private Path shopDataPath;
     private boolean isInitialized = false;
 
@@ -48,6 +58,8 @@ public class ServerShopData {
         }
 
         Arrays.fill(shopItems, null);
+        purchases.clear();
+        theme = ShopTheme.DEFAULT.getId();
 
         try {
             if (Files.exists(shopDataPath)) {
@@ -64,6 +76,9 @@ public class ServerShopData {
                         shopItems[slot] = shopData;
                     }
                 }
+
+                readPurchases(root.getCompound("purchases"));
+                if (root.contains("theme")) theme = ShopTheme.byId(root.getString("theme")).getId();
 
                 int loadedCount = (int) Arrays.stream(shopItems).filter(Objects::nonNull).count();
                 Main.LOGGER.info("Loaded {} items for shop: {} ({} slots)", loadedCount, shopName, MAX_SLOTS);
@@ -90,6 +105,8 @@ public class ServerShopData {
 
             CompoundTag root = new CompoundTag();
             root.put("items", itemsTag());
+            root.put("purchases", purchasesTag());
+            root.putString("theme", theme);
             root.putInt("maxSlots", MAX_SLOTS);
             root.putString("shopName", shopName);
             root.putInt("version", 2);
@@ -114,11 +131,79 @@ public class ServerShopData {
         return items;
     }
 
+    // ===== 購入回数 =====
+
+    private void readPurchases(CompoundTag tag) {
+        for (String key : tag.getAllKeys()) {
+            UUID uuid;
+            try {
+                uuid = UUID.fromString(key);
+            } catch (IllegalArgumentException e) {
+                continue;
+            }
+            CompoundTag slots = tag.getCompound(key);
+            Map<Integer, Integer> map = new HashMap<>();
+            for (String slotKey : slots.getAllKeys()) {
+                try {
+                    int count = slots.getInt(slotKey);
+                    if (count > 0) map.put(Integer.parseInt(slotKey), count);
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            if (!map.isEmpty()) purchases.put(uuid, map);
+        }
+    }
+
+    private CompoundTag purchasesTag() {
+        CompoundTag tag = new CompoundTag();
+        for (Map.Entry<UUID, Map<Integer, Integer>> e : purchases.entrySet()) {
+            CompoundTag slots = new CompoundTag();
+            e.getValue().forEach((slot, count) -> slots.putInt(String.valueOf(slot), count));
+            if (!slots.isEmpty()) tag.put(e.getKey().toString(), slots);
+        }
+        return tag;
+    }
+
+    /** このプレイヤーがスロットの商品を何回買ったか */
+    public int getPurchased(UUID player, int slot) {
+        Map<Integer, Integer> map = purchases.get(player);
+        return map == null ? 0 : map.getOrDefault(slot, 0);
+    }
+
+    public void addPurchased(UUID player, int slot, int times) {
+        if (times <= 0) return;
+        purchases.computeIfAbsent(player, k -> new HashMap<>()).merge(slot, times, Integer::sum);
+        if (isInitialized) save();
+    }
+
+    /** スロットの購入回数をリセット（player が null なら全員分）。リセットした人数を返す */
+    public int resetPurchased(int slot, UUID player) {
+        int count = 0;
+        for (Map.Entry<UUID, Map<Integer, Integer>> e : purchases.entrySet()) {
+            if (player != null && !player.equals(e.getKey())) continue;
+            if (e.getValue().remove(slot) != null) count++;
+        }
+        purchases.values().removeIf(Map::isEmpty);
+        if (count > 0 && isInitialized) save();
+        return count;
+    }
+
+    private void clearPurchasedSlot(int slot) {
+        for (Map<Integer, Integer> map : purchases.values()) map.remove(slot);
+        purchases.values().removeIf(Map::isEmpty);
+    }
+
     // スロットにアイテムを設定（nullで空欄）
     public void setShopItem(int slot, ShopData shopData) {
         if (slot < 0 || slot >= MAX_SLOTS) {
             Main.LOGGER.warn("Invalid slot: {} for shop {} (must be 0-{})", slot, shopName, MAX_SLOTS - 1);
             return;
+        }
+
+        // 商品が変わった（削除・別のアイテム）ときは、そのスロットの購入回数をリセットする
+        ShopData old = shopItems[slot];
+        if (old != null && (shopData == null || !ItemStack.isSameItemSameTags(old.getBaseItem(), shopData.getBaseItem()))) {
+            clearPurchasedSlot(slot);
         }
 
         shopItems[slot] = shopData;
@@ -148,6 +233,7 @@ public class ServerShopData {
 
     public void clearShop() {
         Arrays.fill(shopItems, null);
+        purchases.clear();
         if (isInitialized) {
             save();
         }
@@ -162,6 +248,7 @@ public class ServerShopData {
         CompoundTag syncData = new CompoundTag();
         syncData.put("items", itemsTag());
         syncData.putString("shopName", shopName);
+        syncData.putString("theme", theme);
         syncData.putInt("maxSlots", MAX_SLOTS);
         return syncData;
     }
@@ -189,6 +276,15 @@ public class ServerShopData {
             }
         }
         tag.put("scores", scores);
+
+        // このプレイヤーの購入回数（上限のある商品だけ）
+        CompoundTag purchased = new CompoundTag();
+        for (ShopData data : shopItems) {
+            if (data == null || !data.hasLimit()) continue;
+            int count = getPurchased(player.getUUID(), data.getSlotNo());
+            if (count > 0) purchased.putInt(String.valueOf(data.getSlotNo()), count);
+        }
+        tag.put("purchased", purchased);
         tag.putBoolean("canEdit", ShopEditorService.canEdit(player));
         return tag;
     }
@@ -204,6 +300,15 @@ public class ServerShopData {
                 syncToPlayer(player);
             }
         }
+    }
+
+    public ShopTheme getTheme() {
+        return ShopTheme.byId(theme);
+    }
+
+    public void setTheme(ShopTheme newTheme) {
+        this.theme = newTheme.getId();
+        if (isInitialized) save();
     }
 
     public String getShopName() {

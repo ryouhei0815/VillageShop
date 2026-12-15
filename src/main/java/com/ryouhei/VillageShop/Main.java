@@ -24,9 +24,11 @@ import org.slf4j.Logger;
 public class Main {
 public static final String MOD_ID = "village_shop";
 public static final Logger LOGGER = LogUtils.getLogger();
-public static final int SlotSize = 36;   // 1ページのスロット数
-public static final int MaxPages = 10;   // 最大ページ数
-public static final int TotalSlots = SlotSize * MaxPages; // 全スロット数（slot番号 = ページ*36 + 位置）
+public static final int SlotColumns = 12; // 1ページの横のスロット数
+public static final int SlotRows = 6;    // 1ページの縦のスロット数
+public static final int SlotSize = SlotColumns * SlotRows;   // 1ページのスロット数（72）
+public static final int MaxPages = 6;    // 最大ページ数
+public static final int TotalSlots = SlotSize * MaxPages; // 全スロット数（432。slot番号 = ページ*72 + 位置）
 
 public Main() {
 
