@@ -819,8 +819,8 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         for (int i = 0; i < w.length; i++) total += w[i] = Math.max(18, Math.min(TAB_MAX_W, font.width(all.get(i).label) + 10));
 
         // ふつうは商品の枠の左から。入りきらなければプレビューの上から全体の幅を使い、それでもだめなら矢印で送る
-        int end = panelX() + PANEL_W - (ClientShopData.hasSellable() ? sellTabW() + 4 : 0);   // 右端は「売却」の場所
-        int left = total <= end - leftPos ? leftPos : previewX();
+        int end = panelX() + PANEL_W;
+        int left = total <= end - leftPos || ClientShopData.hasSellable() ? leftPos : previewX();   // プレビューの上は「売却」の場所
         boolean scroll = total > end - left;
         int x0 = left + (scroll ? TAB_ARROW_W : 0), room = end - left - (scroll ? TAB_ARROW_W * 2 : 0);
         if (!scroll) tabScroll = 0;
@@ -842,8 +842,30 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         return new TabBar(shown, left, end, scroll && tabScroll > 0, scroll && i < w.length);
     }
 
-    private int sellTabW() {
-        return font.width("売却") + 16;
+    /** 「売却」の大きなボタン（左上、プレビューの真上）の高さ。画面が低いときは入る分だけ */
+    private int sellButtonH() {
+        return Math.min(26, topPos - 1);
+    }
+
+    private boolean overSellButton(double mouseX, double mouseY) {
+        return ClientShopData.hasSellable() && EditorWidgets.inside(mouseX, mouseY, previewX(), topPos - sellButtonH(), PREVIEW_W, sellButtonH());
+    }
+
+    private void renderSellButton(GuiGraphics g, int mouseX, int mouseY) {
+        if (!ClientShopData.hasSellable()) return;
+        ShopTheme theme = ClientShopData.getTheme();
+        boolean on = ClientShopData.isSellMode();
+        int h = sellButtonH(), x = previewX(), y = topPos - h;
+        g.blitNineSliced(theme.buttons, x, y, PREVIEW_W, h + 1, 4, 4, 200, 20, 0, on || overSellButton(mouseX, mouseY) ? 20 : 0);
+        if (on) g.fill(x + 2, topPos - 2, x + PREVIEW_W - 2, topPos, 0xFF40D060);
+        float scale = h >= 22 ? 1.5F : 1F;
+        float textW = font.width("売却") * scale, left = x + (PREVIEW_W - 16 - 3 - textW) / 2F;
+        g.renderItem(new ItemStack(net.minecraft.world.item.Items.EMERALD), (int) left, y + (h - 16) / 2);
+        g.pose().pushPose();
+        g.pose().translate(left + 19, y + (h - 8 * scale) / 2F, 0);
+        g.pose().scale(scale, scale, 1F);
+        g.drawString(font, "売却", 0, 0, on ? 0x90FF90 : theme.buttonText, true);
+        g.pose().popPose();
     }
 
     private static int sum(int[] w, int from, int to) {
@@ -870,14 +892,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             String text = font.plainSubstrByWidth(t.label, t.w - 8);
             g.drawString(font, text, t.x + (t.w - font.width(text)) / 2, top + 3, current ? theme.selection : theme.buttonText, true);
         }
-        if (ClientShopData.hasSellable()) {
-            boolean on = ClientShopData.isSellMode();
-            int w = sellTabW(), x = panelX() + PANEL_W - w, top = on ? y : y + 2;
-            boolean hover = EditorWidgets.inside(mouseX, mouseY, x, y, w, TAB_H);
-            g.blitNineSliced(theme.buttons, x, top, w, topPos + 1 - top, 4, 4, 200, 20, 0, hover || on ? 20 : 0);
-            if (on) g.fill(x + 2, topPos - 2, x + w - 2, topPos, 0xFF40D060);
-            g.drawString(font, "売却", x + 8, top + 3, 0x90FF90, true);
-        }
+        renderSellButton(g, mouseX, mouseY);
         if (bar.arrowLeft) g.drawString(font, "◀", bar.left + 2, y + 5, 0xFFFFFF, true);
         if (bar.arrowRight) g.drawString(font, "▶", bar.right - TAB_ARROW_W + 3, y + 5, 0xFFFFFF, true);
     }
@@ -888,6 +903,11 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
     }
 
     private boolean clickTab(double mouseX, double mouseY) {
+        if (overSellButton(mouseX, mouseY)) {
+            setSellMode(true);
+            playClick();
+            return true;
+        }
         if (!overTabs(mouseX, mouseY)) return false;
         TabBar bar = tabBar();
         if (bar.arrowLeft && mouseX >= bar.left && mouseX < bar.left + TAB_ARROW_W) tabScroll--;
@@ -895,14 +915,8 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         else {
             Tab hit = null;
             for (Tab t : bar.tabs) if (mouseX >= t.x && mouseX < t.x + t.w) hit = t;
-            int sellX = panelX() + PANEL_W - sellTabW();
-            boolean sell = ClientShopData.hasSellable() && mouseX >= sellX && mouseX < sellX + sellTabW();
-            if (hit == null && !sell) return false;
-            setSellMode(sell);
-            if (sell) {
-                playClick();
-                return true;
-            }
+            if (hit == null) return false;
+            setSellMode(false);
             searchBox.setValue("");
             ClientShopData.setFilter("", hit.category);
             if (hit.page >= 0) ClientShopData.setCurrentPage(hit.page);
