@@ -44,6 +44,8 @@ public class ServerShopData {
     private CompoundTag keeperLines = new CompoundTag();
     /** ショップ画面の見た目（ShopTheme の id） */
     private String theme = ShopTheme.DEFAULT.getId();
+    /** 購入画面の商品の並べ方（true = 縦のリスト、false = マス目） */
+    private boolean listLayout = false;
     private Path shopDataPath;
     private boolean isInitialized = false;
 
@@ -72,6 +74,7 @@ public class ServerShopData {
         keeperLines = new CompoundTag();
         pageNames = new CompoundTag();
         theme = ShopTheme.DEFAULT.getId();
+        listLayout = false;
 
         try {
             if (Files.exists(shopDataPath)) {
@@ -91,6 +94,7 @@ public class ServerShopData {
 
                 readPurchases(root.getCompound("purchases"));
                 if (root.contains("theme")) theme = ShopTheme.byId(root.getString("theme")).getId();
+                listLayout = root.getBoolean("listLayout");
                 readStock(root.getCompound("stock"));
                 keeperLines = root.getCompound("keeperLines").copy();
                 pageNames = root.getCompound("pageNames").copy();
@@ -122,6 +126,7 @@ public class ServerShopData {
             root.put("items", itemsTag());
             root.put("purchases", purchasesTag());
             root.putString("theme", theme);
+            root.putBoolean("listLayout", listLayout);
             root.put("stock", stockTag());
             root.put("keeperLines", keeperLines.copy());
             root.put("pageNames", pageNames.copy());
@@ -247,6 +252,7 @@ public class ServerShopData {
         tag.putString("shopName", shopName);
         tag.put("items", itemsTag());
         tag.putString("theme", theme);
+        tag.putBoolean("listLayout", listLayout);
         tag.put("keeperLines", keeperLines.copy());
         tag.put("pageNames", pageNames.copy());
         return tag;
@@ -264,6 +270,7 @@ public class ServerShopData {
             if (d.getSlotNo() >= 0 && d.getSlotNo() < MAX_SLOTS) shopItems[d.getSlotNo()] = d;
         }
         theme = ShopTheme.byId(tag.getString("theme")).getId();
+        listLayout = tag.getBoolean("listLayout");
         keeperLines = tag.getCompound("keeperLines").copy();
         pageNames = tag.getCompound("pageNames").copy();
         if (isInitialized) save();
@@ -423,6 +430,7 @@ public class ServerShopData {
         syncData.put("items", itemsTag());
         syncData.putString("shopName", shopName);
         syncData.putString("theme", theme);
+        syncData.putBoolean("listLayout", listLayout);
         syncData.put("keeperLines", keeperLines.copy());
         syncData.put("pageNames", pageNames.copy());
         syncData.putInt("maxSlots", MAX_SLOTS);
@@ -487,6 +495,15 @@ public class ServerShopData {
                 syncToPlayer(player);
             }
         }
+    }
+
+    public boolean isListLayout() {
+        return listLayout;
+    }
+
+    public void setListLayout(boolean list) {
+        this.listLayout = list;
+        if (isInitialized) save();
     }
 
     public ShopTheme getTheme() {

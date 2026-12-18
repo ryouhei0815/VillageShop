@@ -113,6 +113,9 @@ public class ShopEditorScreen extends Screen {
     private Component status = Component.empty();
     /** ショップ画面の見た目 */
     private ShopTheme theme = ShopTheme.DEFAULT;
+    /** 購入画面を縦のリストで並べるか */
+    private boolean listLayout = false;
+    private Button layoutButton;
     /** 右クリックした NPC（セリフを編集できる）。-1 = なし（コマンドで開いたときなど） */
     private int npcId = -1;
     private String npcName = "";
@@ -205,6 +208,7 @@ public class ShopEditorScreen extends Screen {
     private void readData(CompoundTag data, List<String> objectives) {
         this.objectives = new ArrayList<>(objectives);
         this.theme = ShopTheme.byId(data.getString("theme"));
+        this.listLayout = data.getBoolean("listLayout");
         this.keeperLines = data.getCompound("keeperLines").copy();
         this.pageNames = data.getCompound("pageNames").copy();
         // スロット保存のあとの更新では NPC の情報は来ないので、来たときだけ書き換える
@@ -378,21 +382,28 @@ public class ShopEditorScreen extends Screen {
         // ショップ画面の見た目（押すたびに次のテーマへ）
         themeButton = addRenderableWidget(Button.builder(Component.empty(), b ->
                         NetworkHandler.sendToServer(new SetShopThemePacket(shopName, theme.next().getId())))
-                .bounds(left + INV_X, top + INV_Y + 92, 104, 12)
+                .bounds(left + INV_X, top + INV_Y + 92, 92, 12)
                 .tooltip(Tooltip.create(Component.literal("ショップ画面の見た目を切り替えます（クリックで次へ）")))
+                .build());
+
+        // 購入画面の並べ方（マス目・リスト）
+        layoutButton = addRenderableWidget(Button.builder(Component.empty(), b ->
+                        NetworkHandler.sendToServer(new com.ryouhei.VillageShop.net.ShopPackets.SetShopLayoutPacket(shopName, !listLayout)))
+                .bounds(left + INV_X + 94, top + INV_Y + 92, 48, 12)
+                .tooltip(Tooltip.create(Component.literal("購入画面の商品の並べ方\nマス目: 1ページ 8×4\nリスト: 1行に1つ、名前と値段つき")))
                 .build());
 
         // NPCのセリフ（右クリックしたときにショップより先に出るもの）
         greetingButton = addRenderableWidget(Button.builder(Component.literal("セリフ"), b -> {
                     if (npcId >= 0) minecraft.setScreen(new GreetingEditScreen(this, shopName, npcId, npcName, greeting));
                 })
-                .bounds(left + INV_X + 106, top + INV_Y + 92, 54, 12)
+                .bounds(left + INV_X + 144, top + INV_Y + 92, 40, 12)
                 .build());
 
         // 店番のセリフ（ショップ画面の吹き出し。ショップごと）
         addRenderableWidget(Button.builder(Component.literal("店番"), b ->
                         minecraft.setScreen(new KeeperLinesScreen(this, shopName, keeperLines)))
-                .bounds(left + INV_X + 162, top + INV_Y + 92, 54, 12)
+                .bounds(left + INV_X + 186, top + INV_Y + 92, 30, 12)
                 .tooltip(Tooltip.create(Component.literal("ショップ画面の店番が吹き出しで話すセリフを、場面ごとに編集します")))
                 .build());
 
@@ -411,6 +422,7 @@ public class ShopEditorScreen extends Screen {
     /** 編集状態 → widget に反映 */
     private void pushStateToWidgets() {
         if (sellCountBox == null) return; // init 前
+        layoutButton.setMessage(Component.literal(listLayout ? "リスト ▶" : "マス目 ▶"));
         themeButton.setMessage(Component.literal("見た目: " + theme.getDisplayName() + " ▶"));
         greetingButton.active = npcId >= 0;
         greetingButton.setTooltip(Tooltip.create(Component.literal(npcId >= 0

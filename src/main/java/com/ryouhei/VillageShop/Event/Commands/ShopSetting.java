@@ -464,6 +464,10 @@ public class ShopSetting {
                                                         .then(Commands.literal("buy").executes(ctx -> setTrade(ctx, ShopData.TradeMode.BUY)))
                                                         .then(Commands.literal("both").executes(ctx -> setTrade(ctx, ShopData.TradeMode.BOTH)))
                                                         .then(Commands.literal("sell").executes(ctx -> setTrade(ctx, ShopData.TradeMode.SELL)))))
+                                        .then(keeperNode())
+                                        .then(Commands.literal("layout")
+                                                .then(Commands.literal("grid").executes(ctx -> setLayout(ctx, false)))
+                                                .then(Commands.literal("list").executes(ctx -> setLayout(ctx, true))))
                                         .then(Commands.literal("page")
                                                 .then(Commands.argument("page", IntegerArgumentType.integer(1, Main.MaxPages))
                                                         .executes(ctx -> setPageName(ctx, ""))
@@ -742,6 +746,83 @@ public class ShopSetting {
         shop.syncToAllPlayers();
         ctx.getSource().sendSuccess(() -> Component.literal("スロット " + slot + " を「" + mode.label + "」にしました"
                 + (updated.canBuyBack() ? "（買い取り " + updated.getBuybackRate() + "%）" : "")), true);
+        return 1;
+    }
+
+    /** 店番のセリフ：keeper（一覧） / keeper &lt;場面&gt; add &lt;セリフ&gt; / keeper &lt;場面&gt; clear */
+    private static LiteralArgumentBuilder<CommandSourceStack> keeperNode() {
+        LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal("keeper").executes(ShopSetting::showKeeperLines);
+        for (String situation : ShopEditorService.KEEPER_SITUATIONS) {
+            node.then(Commands.literal(situation)
+                    .then(Commands.literal("add")
+                            .then(Commands.argument("text", StringArgumentType.greedyString())
+                                    .executes(ctx -> addKeeperLine(ctx, situation))))
+                    .then(Commands.literal("clear")
+                            .executes(ctx -> clearKeeperLines(ctx, situation))));
+        }
+        return node;
+    }
+
+    private static String situationName(String key) {
+        return switch (key) {
+            case "idle" -> "何も選んでいないとき";
+            case "selected" -> "商品を選んだとき";
+            case "poor" -> "お金が足りないとき";
+            case "soldout" -> "売り切れ・上限のとき";
+            default -> "買った直後";
+        };
+    }
+
+    private static int showKeeperLines(CommandContext<CommandSourceStack> ctx) {
+        net.minecraft.nbt.CompoundTag lines = shop(ctx).getKeeperLines();
+        StringBuilder sb = new StringBuilder("店番のセリフ");
+        for (String key : ShopEditorService.KEEPER_SITUATIONS) {
+            net.minecraft.nbt.ListTag list = lines.getList(key, net.minecraft.nbt.Tag.TAG_STRING);
+            sb.append("\n").append(key).append("（").append(situationName(key)).append("）: ");
+            if (list.isEmpty()) sb.append("既定のセリフ");
+            for (int i = 0; i < list.size(); i++) sb.append(i > 0 ? " / " : "").append(list.getString(i));
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
+        return 1;
+    }
+
+    private static int addKeeperLine(CommandContext<CommandSourceStack> ctx, String situation) {
+        String text = StringArgumentType.getString(ctx, "text").strip();
+        if (text.isEmpty() || text.length() > ShopEditorService.MAX_KEEPER_LINE_LENGTH) {
+            ctx.getSource().sendFailure(Component.literal("セリフは1〜" + ShopEditorService.MAX_KEEPER_LINE_LENGTH + "文字にしてください"));
+            return 0;
+        }
+        ServerShopData shop = shop(ctx);
+        net.minecraft.nbt.CompoundTag lines = shop.getKeeperLines();
+        net.minecraft.nbt.ListTag list = lines.getList(situation, net.minecraft.nbt.Tag.TAG_STRING);
+        if (list.size() >= ShopEditorService.MAX_KEEPER_LINES) {
+            ctx.getSource().sendFailure(Component.literal("セリフは1つの場面に" + ShopEditorService.MAX_KEEPER_LINES + "個までです"));
+            return 0;
+        }
+        list.add(net.minecraft.nbt.StringTag.valueOf(text));
+        lines.put(situation, list);
+        shop.setKeeperLines(lines);
+        shop.syncToAllPlayers();
+        ctx.getSource().sendSuccess(() -> Component.literal(situationName(situation) + "のセリフに「" + text + "」を足しました（" + list.size() + "個）"), true);
+        return 1;
+    }
+
+    private static int clearKeeperLines(CommandContext<CommandSourceStack> ctx, String situation) {
+        ServerShopData shop = shop(ctx);
+        net.minecraft.nbt.CompoundTag lines = shop.getKeeperLines();
+        lines.remove(situation);
+        shop.setKeeperLines(lines);
+        shop.syncToAllPlayers();
+        ctx.getSource().sendSuccess(() -> Component.literal(situationName(situation) + "のセリフを既定に戻しました"), true);
+        return 1;
+    }
+
+    private static int setLayout(CommandContext<CommandSourceStack> ctx, boolean list) {
+        ServerShopData shop = shop(ctx);
+        shop.setListLayout(list);
+        shop.syncToAllPlayers();
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "ショップ '" + shop.getShopName() + "' の購入画面を「" + (list ? "リスト" : "マス目") + "」にしました"), true);
         return 1;
     }
 

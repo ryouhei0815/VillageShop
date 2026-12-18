@@ -141,6 +141,20 @@ public class ShopEditorService {
         NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
     }
 
+    /** エディタから購入画面の並べ方（マス目・リスト）を変更 */
+    public static void setListLayout(ServerPlayer player, String shopName, boolean list) {
+        if (!canEdit(player)) {
+            player.sendSystemMessage(Component.literal("権限がありません").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!isValidName(shopName)) return;
+        ServerShopData shop = ShopDataManager.getInstance().getOrCreateShop(shopName);
+        shop.setListLayout(list);
+        player.displayClientMessage(Component.literal("購入画面を「" + (list ? "リスト" : "マス目") + "」にしました").withStyle(ChatFormatting.GREEN), true);
+        shop.syncToAllPlayers();
+        NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
+    }
+
     /** エディタからページの名前（カテゴリ）を変更。編集画面を閉じるときにも届くので、画面は開き直さない */
     public static void setPageName(ServerPlayer player, String shopName, int page, String name) {
         if (!canEdit(player)) {
@@ -169,8 +183,8 @@ public class ShopEditorService {
 
     /** 店番のセリフの場面（キー） */
     public static final String[] KEEPER_SITUATIONS = {"idle", "selected", "poor", "soldout", "bought"};
-    private static final int MAX_KEEPER_LINES = 20;
-    private static final int MAX_KEEPER_LINE_LENGTH = 40;
+    public static final int MAX_KEEPER_LINES = 20;
+    public static final int MAX_KEEPER_LINE_LENGTH = 40;
 
     /** エディタから店番のセリフを保存（場面ごとに最大20個・1つ40文字まで） */
     public static void setKeeperLines(ServerPlayer player, String shopName, CompoundTag lines) {

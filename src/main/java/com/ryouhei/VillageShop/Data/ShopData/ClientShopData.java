@@ -24,6 +24,7 @@ public class ClientShopData {
     private static int currentPage = 0;
     private static boolean canEdit = false;
     private static ShopTheme theme = ShopTheme.DEFAULT;
+    private static boolean listLayout = false;
     /** 全員共通の在庫（スロット番号 → {left, restockIn}） */
     private static CompoundTag stock = new CompoundTag();
     /** ページの名前（カテゴリ） */
@@ -53,6 +54,7 @@ public class ClientShopData {
         purchased = data.getCompound("purchased").copy();
         canEdit = data.getBoolean("canEdit");
         theme = ShopTheme.byId(data.getString("theme"));
+        listLayout = data.getBoolean("listLayout");
         stock = data.getCompound("stock").copy();
         keeperLines = data.getCompound("keeperLines").copy();
         pageNames = data.getCompound("pageNames").copy();
@@ -331,6 +333,7 @@ public class ClientShopData {
         currentPage = 0;
         canEdit = false;
         theme = ShopTheme.DEFAULT;
+        listLayout = false;
         npcId = -1;
     }
 
@@ -344,6 +347,11 @@ public class ClientShopData {
     }
 
     /** このショップの画面の見た目 */
+    /** 購入画面を縦のリストで並べるショップか */
+    public static boolean isListLayout() {
+        return listLayout;
+    }
+
     public static ShopTheme getTheme() {
         return theme;
     }

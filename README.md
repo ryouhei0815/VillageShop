@@ -4,7 +4,7 @@
 
 - 対応: Minecraft **1.20.1** / Forge **47.x**
 - MOD ID: `village_shop`
-- バージョン: 1.6.0
+- バージョン: 1.6.1
 
 ---
 
@@ -54,7 +54,7 @@
 ## 導入
 
 1. Forge 1.20.1 をインストールします
-2. `village_shop-1.6.0.jar` を `mods` フォルダに入れます
+2. `village_shop-1.6.1.jar` を `mods` フォルダに入れます
 3. マルチプレイでは **サーバーとクライアントの両方** に入れてください（1.5.0 以前とは接続できません。1.6.0 以降は、通信プロトコルの先頭の数字が同じなら違う版どうしでも接続できます）
 
 ---
@@ -330,11 +330,15 @@ OP（またはクリエイティブ）が **プレイヤーの頭（player_head�
 | `/villageShop setting <shop> buyback <slot> <percent>` | 買い取り率（0 で買い取らない） |
 | `/villageShop setting <shop> trade <slot> buy\|both\|sell` | 売買の種類（購入のみ / 購入と売却 / 売却のみ） |
 | `/villageShop setting <shop> page <page> [name]` | ページ（1から）にカテゴリ名を付ける（省略すると外す） |
+| `/villageShop setting <shop> keeper` | 店番のセリフを表示 |
+| `/villageShop setting <shop> keeper <situation> add <text>` | 店番のセリフを足す（40文字まで、1つの場面に20個まで。その中からランダムに出る。`{name}` は見ているプレイヤーの名前）。`situation` は `idle`（何も選んでいない）・`selected`（商品を選んだ）・`poor`（お金が足りない）・`soldout`（売り切れ・上限）・`bought`（買った直後） |
+| `/villageShop setting <shop> keeper <situation> clear` | その場面のセリフを既定に戻す |
 | `/villageShop setting <shop> category <slot> [name]` | カテゴリを付ける（名前を省略すると外す） |
 | `/villageShop setting <shop> herosale <slot> <true\|false>` | 村の英雄のセール（レベル1ごとに5%引き）の対象にする・外す |
 | `/villageShop setting <shop> swap <slotA> <slotB>` | 2つのスロットを入れ替える |
 | `/villageShop stats <shop> [today\|week\|all]` | 売り上げの集計（購入・買い取りの件数、よく売れた商品、よく来るお客さん） |
 | `/villageShop log <shop> [count] [player]` | 購入・買い取りの記録を新しい順に表示（最大50件。プレイヤー名で絞り込み） |
+| `/villageShop setting <shop> layout grid\|list` | 購入画面の並べ方（`grid` = マス目、`list` = 1行に1つの縦のリスト） |
 | `/villageShop setting <shop> theme` | 今の見た目と、選べる見た目の一覧を表示 |
 | `/villageShop setting <shop> theme <theme>` | ショップ画面の見た目を変える |
 | `/villageShop setting <shop> info <slot>` | スロットの内容を表示 |
@@ -529,6 +533,11 @@ com.ryouhei.VillageShop
 ---
 
 ## 変更履歴
+
+### 1.6.1
+- 購入画面の並べ方を、ショップごとに「マス目」と「リスト」から選べるようにしました（設定UIの「マス目 ▶」ボタン、`layout`）。リストは1行に1つで、名前と値段が出ます
+- 通信プロトコルを 3.2 に変更しました（1.6.0 とは接続できます）
+- 店番のセリフをコマンドでも変えられるようにしました（`keeper`）。これで編集画面の設定は全部コマンドでもできます
 
 ### 1.6.0
 2026-12-18 に内容を差し替えました。それより前に 1.6.0 を入れた人は、もう一度入れ直してください。
