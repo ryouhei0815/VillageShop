@@ -135,7 +135,8 @@ public class ShopCost {
     public String getDescription() {
         switch (type) {
             case ITEM:
-                return item.getHoverName().getString() + " × " + amount;
+                String durability = item.isDamaged() ? "（耐久" + (item.getMaxDamage() - item.getDamageValue()) + "以上）" : "";
+                return item.getHoverName().getString() + durability + " × " + amount;
             case SCORE_PLAYER:
                 return "スコア[" + objective + "] " + amount + " (個人)";
             case SCORE_TEAM:

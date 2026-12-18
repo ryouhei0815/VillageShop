@@ -33,9 +33,33 @@ public class ShopData {
     /** この版が知らない項目（新しい版の MOD が書いたもの）。消さずにそのまま保存・送信する */
     private CompoundTag unknown = new CompoundTag();
     private static final Set<String> KNOWN_KEYS = Set.of("item", "sellCount", "costs", "requiresAll", "slot", "limit",
-            "stock", "restock", "buyback", "category", "heroSale", "currency1", "currency2", "requiresBoth");
+            "stock", "restock", "buyback", "category", "heroSale", "sellOnly", "currency1", "currency2", "requiresBoth");
 
     private final boolean heroSale;        // 村の英雄の効果で値引きするか（レベル1ごとに5%）
+
+    private final boolean sellOnly;        // 売却のみ（プレイヤーは買えず、お店に売るだけ）
+
+    /** 売買の種類 */
+    public enum TradeMode {
+        BUY("buy", "購入のみ"), BOTH("both", "購入と売却"), SELL("sell", "売却のみ");
+
+        public final String id;
+        public final String label;
+
+        TradeMode(String id, String label) {
+            this.id = id;
+            this.label = label;
+        }
+
+        public TradeMode next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
+
+        /** 買い取り率を決めていないときの率（%） */
+        public int defaultRate() {
+            return this == BUY ? 0 : this == BOTH ? 50 : 100;
+        }
+    }
 
     /** 村の英雄の効果1レベルあたりの値引き（%） */
     public static final int HERO_DISCOUNT_PER_LEVEL = 5;
@@ -55,6 +79,11 @@ public class ShopData {
 
     public ShopData(ItemStack itemStack, int sellCount, List<ShopCost> costs, boolean requiresAll, int slot, int limit,
                     int stock, int restockMinutes, int buybackRate, String category, boolean heroSale) {
+        this(itemStack, sellCount, costs, requiresAll, slot, limit, stock, restockMinutes, buybackRate, category, heroSale, false);
+    }
+
+    public ShopData(ItemStack itemStack, int sellCount, List<ShopCost> costs, boolean requiresAll, int slot, int limit,
+                    int stock, int restockMinutes, int buybackRate, String category, boolean heroSale, boolean sellOnly) {
         ItemStack copy = itemStack.copy();
         copy.setCount(1);
         this.itemStack = copy;
@@ -69,7 +98,9 @@ public class ShopData {
         this.limit = Math.max(0, Math.min(MAX_LIMIT, limit));
         this.stock = Math.max(0, Math.min(MAX_STOCK, stock));
         this.restockMinutes = Math.max(0, Math.min(MAX_RESTOCK_MINUTES, restockMinutes));
-        this.buybackRate = Math.max(0, Math.min(100, buybackRate));
+        this.sellOnly = sellOnly;
+        int rate = Math.max(0, Math.min(100, buybackRate));
+        this.buybackRate = sellOnly && rate == 0 ? TradeMode.SELL.defaultRate() : rate;
         String cat = category == null ? "" : category.strip();
         this.category = cat.length() > MAX_CATEGORY_LENGTH ? cat.substring(0, MAX_CATEGORY_LENGTH) : cat;
         this.heroSale = heroSale;
@@ -150,6 +181,22 @@ public class ShopData {
         return buybackRate;
     }
 
+    public TradeMode getTradeMode() {
+        return sellOnly ? TradeMode.SELL : buybackRate > 0 ? TradeMode.BOTH : TradeMode.BUY;
+    }
+
+    /** プレイヤーが買える商品か（売却のみなら false） */
+    public boolean canBuy() {
+        return !sellOnly;
+    }
+
+    /** 売買の種類を変える。買い取り率が決まっていなければ既定の率にする */
+    public ShopData withTradeMode(TradeMode mode) {
+        int rate = mode == TradeMode.BUY ? 0 : buybackRate > 0 ? buybackRate : mode.defaultRate();
+        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, limit, stock, restockMinutes, rate, category,
+                heroSale, mode == TradeMode.SELL).keepUnknown(this);
+    }
+
     public boolean canBuyBack() {
         return buybackRate > 0;
     }
@@ -177,23 +224,23 @@ public class ShopData {
 
     // 新しい値で作り直すヘルパー
     public ShopData withSell(ItemStack item, int count) {
-        return new ShopData(item, count, costs, requiresAll, slotNo, limit, stock, restockMinutes, buybackRate, category, heroSale).keepUnknown(this);
+        return new ShopData(item, count, costs, requiresAll, slotNo, limit, stock, restockMinutes, buybackRate, category, heroSale, sellOnly).keepUnknown(this);
     }
 
     public ShopData withSlot(int slot) {
-        return new ShopData(itemStack, sellCount, costs, requiresAll, slot, limit, stock, restockMinutes, buybackRate, category, heroSale).keepUnknown(this);
+        return new ShopData(itemStack, sellCount, costs, requiresAll, slot, limit, stock, restockMinutes, buybackRate, category, heroSale, sellOnly).keepUnknown(this);
     }
 
     public ShopData withStock(int newStock, int newRestockMinutes) {
-        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, limit, newStock, newRestockMinutes, buybackRate, category, heroSale).keepUnknown(this);
+        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, limit, newStock, newRestockMinutes, buybackRate, category, heroSale, sellOnly).keepUnknown(this);
     }
 
     public ShopData withBuyback(int rate) {
-        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, limit, stock, restockMinutes, rate, category, heroSale).keepUnknown(this);
+        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, limit, stock, restockMinutes, rate, category, heroSale, sellOnly && rate > 0).keepUnknown(this);
     }
 
     public ShopData withHeroSale(boolean on) {
-        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, limit, stock, restockMinutes, buybackRate, category, on).keepUnknown(this);
+        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, limit, stock, restockMinutes, buybackRate, category, on, sellOnly).keepUnknown(this);
     }
 
     /** 村の英雄の効果で値引きするか */
@@ -221,11 +268,11 @@ public class ShopData {
             int amount = (int) Math.ceil(c.getAmount() * (100 - pct) / 100.0);
             list.add(c.withAmount(Math.max(c.getAmount() > 0 ? 1 : 0, amount)));
         }
-        return new ShopData(itemStack, sellCount, list, requiresAll, slotNo, limit, stock, restockMinutes, buybackRate, category, heroSale).keepUnknown(this);
+        return new ShopData(itemStack, sellCount, list, requiresAll, slotNo, limit, stock, restockMinutes, buybackRate, category, heroSale, sellOnly).keepUnknown(this);
     }
 
     public ShopData withCategory(String newCategory) {
-        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, limit, stock, restockMinutes, buybackRate, newCategory, heroSale).keepUnknown(this);
+        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, limit, stock, restockMinutes, buybackRate, newCategory, heroSale, sellOnly).keepUnknown(this);
     }
 
     public ShopData withCost(int index, ShopCost cost) {
@@ -236,15 +283,15 @@ public class ShopData {
         } else if (cost != null) {
             list.add(cost);
         }
-        return new ShopData(itemStack, sellCount, list, requiresAll, slotNo, limit, stock, restockMinutes, buybackRate, category, heroSale).keepUnknown(this);
+        return new ShopData(itemStack, sellCount, list, requiresAll, slotNo, limit, stock, restockMinutes, buybackRate, category, heroSale, sellOnly).keepUnknown(this);
     }
 
     public ShopData withRequiresAll(boolean all) {
-        return new ShopData(itemStack, sellCount, costs, all, slotNo, limit, stock, restockMinutes, buybackRate, category, heroSale).keepUnknown(this);
+        return new ShopData(itemStack, sellCount, costs, all, slotNo, limit, stock, restockMinutes, buybackRate, category, heroSale, sellOnly).keepUnknown(this);
     }
 
     public ShopData withLimit(int newLimit) {
-        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, newLimit, stock, restockMinutes, buybackRate, category, heroSale).keepUnknown(this);
+        return new ShopData(itemStack, sellCount, costs, requiresAll, slotNo, newLimit, stock, restockMinutes, buybackRate, category, heroSale, sellOnly).keepUnknown(this);
     }
 
     // ===== NBT =====
@@ -277,6 +324,7 @@ public class ShopData {
         if (buybackRate > 0) tag.putInt("buyback", buybackRate);
         if (!category.isEmpty()) tag.putString("category", category);
         if (heroSale) tag.putBoolean("heroSale", true);
+        if (sellOnly) tag.putBoolean("sellOnly", true);
         return tag;
     }
 
@@ -294,7 +342,7 @@ public class ShopData {
             }
             return new ShopData(itemStack, sellCount, costs, tag.getBoolean("requiresAll"), slotNo, tag.getInt("limit"),
                     tag.getInt("stock"), tag.getInt("restock"), tag.getInt("buyback"), tag.getString("category"),
-                    tag.getBoolean("heroSale")).readUnknown(tag);
+                    tag.getBoolean("heroSale"), tag.getBoolean("sellOnly")).readUnknown(tag);
         }
 
         // 旧形式（currency1 / currency2 / requiresBoth）
@@ -328,10 +376,10 @@ public class ShopData {
         if (costs.isEmpty()) return Collections.emptyList();
 
         if (requiresAll) {
-            return canAffordAll(player, scores, costs) ? costs : null;
+            return canAffordAll(player, scores, costs, itemStack) ? costs : null;
         }
         for (ShopCost c : costs) {
-            if (canAffordAll(player, scores, Collections.singletonList(c))) {
+            if (canAffordAll(player, scores, Collections.singletonList(c), itemStack)) {
                 return Collections.singletonList(c);
             }
         }
@@ -343,51 +391,29 @@ public class ShopData {
     }
 
     /** 個別のコストを払えるか（ツールチップの✔✘表示用） */
-    public static boolean canAffordSingle(Player player, ScoreProvider scores, ShopCost cost) {
-        return canAffordAll(player, scores, Collections.singletonList(cost));
+    public boolean canAffordSingle(Player player, ScoreProvider scores, ShopCost cost) {
+        return canAffordAll(player, scores, Collections.singletonList(cost), itemStack);
     }
 
-    private static boolean canAffordAll(Player player, ScoreProvider scores, List<ShopCost> list) {
-        // アイテムは同種をまとめて必要数を合算
-        List<ItemStack> itemKeys = new ArrayList<>();
-        List<Integer> itemNeeds = new ArrayList<>();
+    /** このコストに使えるアイテムを何個持っているか */
+    public int countPayable(Player player, ShopCost cost) {
+        return new ItemWallet(player.getInventory().items, itemStack).count(cost);
+    }
+
+    private static boolean canAffordAll(Player player, ScoreProvider scores, List<ShopCost> list, ItemStack product) {
         // スコアは種類+objectiveで合算
         Map<String, Integer> scoreNeeds = new LinkedHashMap<>();
         Map<String, ShopCost> scoreSample = new HashMap<>();
-
         for (ShopCost c : list) {
-            if (c.getType() == ShopCost.Type.ITEM) {
-                ItemStack key = c.getItem();
-                int idx = -1;
-                for (int i = 0; i < itemKeys.size(); i++) {
-                    if (ItemStack.isSameItemSameTags(itemKeys.get(i), key)) {
-                        idx = i;
-                        break;
-                    }
-                }
-                if (idx < 0) {
-                    itemKeys.add(key);
-                    itemNeeds.add(c.getAmount());
-                } else {
-                    itemNeeds.set(idx, itemNeeds.get(idx) + c.getAmount());
-                }
-            } else {
-                scoreNeeds.merge(c.getScoreKey(), c.getAmount(), Integer::sum);
-                scoreSample.putIfAbsent(c.getScoreKey(), c);
-            }
+            if (c.getType() == ShopCost.Type.ITEM) continue;
+            scoreNeeds.merge(c.getScoreKey(), c.getAmount(), Integer::sum);
+            scoreSample.putIfAbsent(c.getScoreKey(), c);
         }
-
-        for (int i = 0; i < itemKeys.size(); i++) {
-            if (countItem(player, itemKeys.get(i)) < itemNeeds.get(i)) return false;
-        }
-
         for (Map.Entry<String, Integer> e : scoreNeeds.entrySet()) {
-            ShopCost sample = scoreSample.get(e.getKey());
-            OptionalInt have = scores.getScore(sample, player);
-            if (have.isEmpty()) return false;
-            if (have.getAsInt() < e.getValue()) return false;
+            OptionalInt have = scores.getScore(scoreSample.get(e.getKey()), player);
+            if (have.isEmpty() || have.getAsInt() < e.getValue()) return false;
         }
-        return true;
+        return new ItemWallet(player.getInventory().items, product).pay(list);
     }
 
     /**
@@ -398,14 +424,9 @@ public class ShopData {
         if (!isSellable() || limit <= 0) return 0;
         if (costs.isEmpty()) return limit;
 
-        Wallet wallet = new Wallet();
+        Wallet wallet = new Wallet(new ItemWallet(player.getInventory().items, itemStack));
         for (ShopCost c : costs) {
-            if (c.getType() == ShopCost.Type.ITEM) {
-                if (wallet.itemIndex(c.getItem()) < 0) {
-                    wallet.itemKeys.add(c.getItem());
-                    wallet.itemHave.add(countItem(player, c.getItem()));
-                }
-            } else if (!wallet.scoreHave.containsKey(c.getScoreKey())) {
+            if (c.getType() != ShopCost.Type.ITEM && !wallet.scoreHave.containsKey(c.getScoreKey())) {
                 OptionalInt v = scores.getScore(c, player);
                 if (v.isPresent()) wallet.scoreHave.put(c.getScoreKey(), (long) v.getAsInt());
             }
@@ -413,20 +434,13 @@ public class ShopData {
 
         int count = 0;
         while (count < limit) {
-            List<ShopCost> pay = null;
+            boolean paid = false;
             if (requiresAll) {
-                if (wallet.canPay(costs)) pay = costs;
+                paid = wallet.pay(costs);
             } else {
-                for (ShopCost c : costs) {
-                    List<ShopCost> one = Collections.singletonList(c);
-                    if (wallet.canPay(one)) {
-                        pay = one;
-                        break;
-                    }
-                }
+                for (int i = 0; i < costs.size() && !paid; i++) paid = wallet.pay(Collections.singletonList(costs.get(i)));
             }
-            if (pay == null) break;
-            wallet.pay(pay);
+            if (!paid) break;
             count++;
         }
         return count;
@@ -434,49 +448,30 @@ public class ShopData {
 
     /** countAffordable 用の仮想財布 */
     private static class Wallet {
-        final List<ItemStack> itemKeys = new ArrayList<>();
-        final List<Integer> itemHave = new ArrayList<>();
+        final ItemWallet items;
         final Map<String, Long> scoreHave = new HashMap<>();
 
-        int itemIndex(ItemStack key) {
-            for (int i = 0; i < itemKeys.size(); i++) {
-                if (ItemStack.isSameItemSameTags(itemKeys.get(i), key)) return i;
-            }
-            return -1;
+        Wallet(ItemWallet items) {
+            this.items = items;
         }
 
-        boolean canPay(List<ShopCost> list) {
-            int[] needItems = new int[itemKeys.size()];
-            Map<String, Long> needScores = new HashMap<>();
+        /** 払えれば差し引いて true。足りなければ何も減らさずに false */
+        boolean pay(List<ShopCost> list) {
+            Map<String, Long> need = new HashMap<>();
             for (ShopCost c : list) {
-                if (c.getType() == ShopCost.Type.ITEM) {
-                    needItems[itemIndex(c.getItem())] += c.getAmount();
-                } else {
-                    needScores.merge(c.getScoreKey(), (long) c.getAmount(), Long::sum);
-                }
+                if (c.getType() != ShopCost.Type.ITEM) need.merge(c.getScoreKey(), (long) c.getAmount(), Long::sum);
             }
-            for (int i = 0; i < needItems.length; i++) {
-                if (itemHave.get(i) < needItems[i]) return false;
-            }
-            for (Map.Entry<String, Long> e : needScores.entrySet()) {
+            for (Map.Entry<String, Long> e : need.entrySet()) {
                 Long have = scoreHave.get(e.getKey());
                 if (have == null || have < e.getValue()) return false;
             }
+            if (!items.pay(list)) return false;
+            need.forEach((key, amount) -> scoreHave.merge(key, -amount, Long::sum));
             return true;
-        }
-
-        void pay(List<ShopCost> list) {
-            for (ShopCost c : list) {
-                if (c.getType() == ShopCost.Type.ITEM) {
-                    int i = itemIndex(c.getItem());
-                    itemHave.set(i, itemHave.get(i) - c.getAmount());
-                } else {
-                    scoreHave.merge(c.getScoreKey(), -(long) c.getAmount(), Long::sum);
-                }
-            }
         }
     }
 
+    /** まったく同じアイテム（NBT も同じ）の数。買い取りで使う */
     public static int countItem(Player player, ItemStack key) {
         int count = 0;
         for (ItemStack stack : player.getInventory().items) {

@@ -37,6 +37,9 @@ public class ServerShopData {
     /** 全員共通の在庫の残り（スロット番号 → 残り回数）と、最後に満タンにした時刻（ミリ秒） */
     private final Map<Integer, Integer> stockLeft = new HashMap<>();
     private final Map<Integer, Long> stockFilledAt = new HashMap<>();
+    public static final int MAX_PAGE_NAME = 16;
+    /** ページの名前（カテゴリ）。ページ番号（0から）→ 名前 */
+    private CompoundTag pageNames = new CompoundTag();
     /** 店番のセリフ（場面 → セリフの一覧）。空の場面はコードにある既定のセリフを使う */
     private CompoundTag keeperLines = new CompoundTag();
     /** ショップ画面の見た目（ShopTheme の id） */
@@ -67,6 +70,7 @@ public class ServerShopData {
         stockLeft.clear();
         stockFilledAt.clear();
         keeperLines = new CompoundTag();
+        pageNames = new CompoundTag();
         theme = ShopTheme.DEFAULT.getId();
 
         try {
@@ -89,6 +93,7 @@ public class ServerShopData {
                 if (root.contains("theme")) theme = ShopTheme.byId(root.getString("theme")).getId();
                 readStock(root.getCompound("stock"));
                 keeperLines = root.getCompound("keeperLines").copy();
+                pageNames = root.getCompound("pageNames").copy();
 
                 int loadedCount = (int) Arrays.stream(shopItems).filter(Objects::nonNull).count();
                 Main.LOGGER.info("Loaded {} items for shop: {} ({} slots)", loadedCount, shopName, MAX_SLOTS);
@@ -119,6 +124,7 @@ public class ServerShopData {
             root.putString("theme", theme);
             root.put("stock", stockTag());
             root.put("keeperLines", keeperLines.copy());
+            root.put("pageNames", pageNames.copy());
             root.putInt("maxSlots", MAX_SLOTS);
             root.putString("shopName", shopName);
             root.putInt("version", 2);
@@ -242,6 +248,7 @@ public class ServerShopData {
         tag.put("items", itemsTag());
         tag.putString("theme", theme);
         tag.put("keeperLines", keeperLines.copy());
+        tag.put("pageNames", pageNames.copy());
         return tag;
     }
 
@@ -258,6 +265,7 @@ public class ServerShopData {
         }
         theme = ShopTheme.byId(tag.getString("theme")).getId();
         keeperLines = tag.getCompound("keeperLines").copy();
+        pageNames = tag.getCompound("pageNames").copy();
         if (isInitialized) save();
     }
 
@@ -383,6 +391,21 @@ public class ServerShopData {
         return tag;
     }
 
+    // ===== ページの名前（カテゴリ） =====
+
+    public void setPageName(int page, String name) {
+        if (page < 0 || page >= Main.MaxPages) return;
+        String n = name == null ? "" : name.strip();
+        if (n.length() > MAX_PAGE_NAME) n = n.substring(0, MAX_PAGE_NAME);
+        if (n.isEmpty()) pageNames.remove(String.valueOf(page));
+        else pageNames.putString(String.valueOf(page), n);
+        if (isInitialized) save();
+    }
+
+    public String getPageName(int page) {
+        return pageNames.getString(String.valueOf(page));
+    }
+
     // ===== 店番のセリフ =====
 
     public CompoundTag getKeeperLines() {
@@ -401,6 +424,7 @@ public class ServerShopData {
         syncData.putString("shopName", shopName);
         syncData.putString("theme", theme);
         syncData.put("keeperLines", keeperLines.copy());
+        syncData.put("pageNames", pageNames.copy());
         syncData.putInt("maxSlots", MAX_SLOTS);
         return syncData;
     }

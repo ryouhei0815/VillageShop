@@ -48,6 +48,11 @@ public class ShopTransaction {
             player.sendSystemMessage(Component.literal("無効なアイテムです").withStyle(ChatFormatting.RED));
             return;
         }
+        if (!shopDataOpt.get().canBuy()) {
+            player.sendSystemMessage(Component.literal("この商品は売却専用です").withStyle(ChatFormatting.RED));
+            fail(player);
+            return;
+        }
         // 村の英雄のセール対象なら、そのプレイヤーの値引き後の価格で取引する
         ShopData shopData = shopDataOpt.get().forPlayer(player);
         int discount = shopDataOpt.get().discountPercent(player);
@@ -88,8 +93,12 @@ public class ShopTransaction {
             List<ShopCost> payment = shopData.selectPayment(player, scores);
             if (payment == null) break;
 
+            ItemWallet wallet = new ItemWallet(player.getInventory().items, shopData.getBaseItem());
+            if (!wallet.pay(payment)) break;
+            wallet.commit();
+            player.getInventory().setChanged();
             for (ShopCost cost : payment) {
-                consume(player, cost);
+                consumeScore(player, cost);
             }
             giveItem(player, shopData.getBaseItem(), shopData.getSellCount());
             bought++;
@@ -238,9 +247,11 @@ public class ShopTransaction {
         return false;
     }
 
-    private static void consume(ServerPlayer player, ShopCost cost) {
+    private static void consumeScore(ServerPlayer player, ShopCost cost) {
         switch (cost.getType()) {
-            case ITEM -> consumeItem(player, cost.getItem(), cost.getAmount());
+            case ITEM -> {
+                // アイテムは ItemWallet でまとめて払う
+            }
             case SCORE_PLAYER, SCORE_TEAM -> {
                 String holder = cost.getScoreHolder(player);
                 if (holder == null) return;

@@ -60,6 +60,12 @@ public class ServerEvents {
             if (mob.isLeashed() && mob.getLeashHolder() == player) {
                 player.displayClientMessage(Component.literal("リードを外しました").withStyle(ChatFormatting.GRAY), true);
             } else if (!mob.isLeashed()) {
+                // 村人はマイクラの決まりでリードを付けられないので、ここで付ける（ほかの MOB は標準の処理に任せる）
+                if (mob instanceof net.minecraft.world.entity.npc.AbstractVillager) {
+                    mob.setLeashedTo(player, true);
+                    if (!player.getAbilities().instabuild) player.getMainHandItem().shrink(1);
+                    consume(event);
+                }
                 player.sendSystemMessage(Component.literal("リードを付けました。").withStyle(ChatFormatting.GREEN)
                         .append(Component.literal("ショップ屋台の近くまで連れていき、屋台を右クリックすると中に入ります。"
                                 + "外すときは、もう一度リードを持って右クリックしてください。").withStyle(ChatFormatting.GRAY)));

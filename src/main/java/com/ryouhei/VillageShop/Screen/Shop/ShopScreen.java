@@ -45,7 +45,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
     private static final int VISIBLE_ROWS = Main.SlotRows;
 
     // 配置: 左から プレビュー / 商品（下に選んだ商品の説明）/ 購入パネルとその下に店番。高さはすべて TOTAL_H にそろえる
-    private static final int SHOP_H = 24 + Main.SlotRows * 18;    // 132（商品スロットの部分の高さ）
+    private static final int SHOP_H = 24 + Main.SlotRows * Main.SlotPx;    // 132（商品スロットの部分の高さ）
     private static final int TOTAL_H = 200;                         // 画面全体の高さ
     /** 商品スロットの下の、選んだ商品の説明の枠（中央の枠の左上からの位置） */
     private static final int INFO_X = 7, INFO_Y = SHOP_H + 2, INFO_H = TOTAL_H - SHOP_H - 8;
@@ -60,7 +60,9 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
     private static final int PREVIEW_H = TOTAL_H;
 
     // コストアイコンの位置（スロット左上からの相対）: 左上, 右上, 左下, 右下
-    private static final int[][] COST_ICON_POS = {{-1, -2}, {11, -2}, {-1, 10}, {11, 10}};
+    private static final int[][] COST_ICON_POS = {{0, -1}, {16, -1}, {0, 15}, {16, 15}};
+    /** スロットの内側の大きさ（ふちを除く） */
+    private static final int CELL = Main.SlotPx - 2;   // 25
 
     /** マウスを乗せてからプレビューに切り替わるまでの時間（ミリ秒） */
     private static final long PREVIEW_HOVER_DELAY_MS = 500;
@@ -89,9 +91,6 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
 
     // 検索・カテゴリ・買い取り
     private net.minecraft.client.gui.components.EditBox searchBox;
-    private Button categoryButton;
-    private Button sellButton;
-    private Button sellAllButton;
 
     // ===== 店番のセリフ（場面ごとにいくつか用意して、ランダムに選ぶ） =====
     public static final String[] LINES_IDLE = {
@@ -105,6 +104,10 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             "それはもう売り切れだよ", "それはおひとり様までなんだ", "ごめんね、もう売れないんだ"};
     public static final String[] LINES_BOUGHT = {
             "まいど！", "毎度あり！", "ありがとね！", "また来てね！", "大事に使ってね"};
+    private static final String[] LINES_SELL = {
+            "何を売ってくれる？", "いいもの持ってる？", "高く買うよ！", "持ち物を見せて！"};
+    private static final String[] LINES_SELL_SELECTED = {"それ、買い取るよ", "お、いいね！", "売ってくれるの？"};
+    private static final String[] LINES_NO_ITEM = {"数が足りないみたい…", "持ってきたら買うよ", "まだ足りないね"};
     /** 何もしていないときにセリフを変える間隔（ミリ秒） */
     private static final long IDLE_LINE_MS = 6000;
     private static final java.util.Random LINE_RANDOM = new java.util.Random();
@@ -124,7 +127,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
 
     public ShopScreen(ShopContainer container, Inventory playerInventory, Component title) {
         super(container, playerInventory, title);
-        this.imageWidth = 14 + Main.SlotColumns * 18;   // 230
+        this.imageWidth = 14 + Main.SlotColumns * Main.SlotPx;   // 230
         // 自分のインベントリは表示しない（商品スロットだけ）
         this.imageHeight = TOTAL_H;   // 商品スロット（6段）＋その下の説明
     }
@@ -150,7 +153,9 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         // 縦は、いちばん背の高い左右のパネルに合わせて中央に寄せる
         // 店番の枠（右パネルの下）があるときは、そのぶんも含めて縦に中央に寄せる
         // 上の看板のぶんも含めて縦に中央へ（入らなければ看板はなし）
-        this.topPos = Math.max(2, (this.height - imageHeight + SIGN_SPACE) / 2);
+        tabsShown = hasTabs();
+        int tabs = tabsShown ? TAB_H : 0;
+        this.topPos = Math.max(2 + tabs, (this.height - imageHeight + SIGN_SPACE + tabs) / 2);
 
         Player player = Minecraft.getInstance().player;
         // 編集ボタンは、編集できる人（OP かどうかはサーバーが判定して送ってくる）がクリエイティブのときだけ
@@ -159,36 +164,28 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
                     NetworkHandler.sendToServer(new RequestShopEditorPacket(ClientShopData.getCurrentShopName(), -1, ClientShopData.getNpcId())), null, ClientShopData::getTheme));
         }
 
-        // 検索と、カテゴリの切り替え（商品の枠の上の列）
-        searchBox = new net.minecraft.client.gui.components.EditBox(font, leftPos + imageWidth - 168, topPos + 3, 70, 12,
+        // 検索（商品の枠の上の列）
+        String typed = searchBox == null ? "" : searchBox.getValue();
+        searchBox = new net.minecraft.client.gui.components.EditBox(font, leftPos + imageWidth - 120, topPos + 3, 80, 12,
                 Component.literal("検索"));
         searchBox.setHint(Component.literal("検索").withStyle(ChatFormatting.DARK_GRAY));
         searchBox.setMaxLength(32);
-        searchBox.setResponder(q -> ClientShopData.setFilter(q, ClientShopData.getFilterCategory()));
+        searchBox.setValue(typed);
+        // 検索は絞り込みに関係なく全商品から探す
+        searchBox.setResponder(q -> ClientShopData.setFilter(q, q.isBlank() ? ClientShopData.getFilterCategory() : ""));
         addRenderableWidget(searchBox);
-        categoryButton = addRenderableWidget(new ThemedButton(leftPos + imageWidth - 96, topPos + 3, 58, 12,
-                Component.literal("すべて"), b -> cycleCategory(),
-                Tooltip.create(Component.literal("カテゴリで絞り込みます（クリックで次へ）")), ClientShopData::getTheme));
-
-        // 買い取り（選んだ商品の説明の右下）
-        int sx = leftPos + imageWidth - INFO_X - 4 - 92, sy = topPos + INFO_Y + INFO_H - 16;
-        sellButton = addRenderableWidget(new ThemedButton(sx, sy, 44, 12, Component.literal("1回売る"), b -> sellSelected(1),
-                Tooltip.create(Component.literal("この商品を、販売数ぶん1回お店に売ります")), ClientShopData::getTheme));
-        sellAllButton = addRenderableWidget(new ThemedButton(sx + 48, sy, 44, 12, Component.literal("全部売る"),
-                b -> sellSelected(ShopTransaction.BUY_MAX),
-                Tooltip.create(Component.literal("持っている分を全部お店に売ります")), ClientShopData::getTheme));
-
         int px = panelX();
         int py = panelY();
 
         // ページ切り替え
         prevPageButton = addRenderableWidget(new ThemedButton(px + 4, py + 4, 16, 16, Component.literal("◀"), b ->
-                ClientShopData.setCurrentPage(ClientShopData.getCurrentPage() - 1), null, ClientShopData::getTheme));
+                ClientShopData.stepPage(-1), null, ClientShopData::getTheme));
         nextPageButton = addRenderableWidget(new ThemedButton(px + PANEL_W - 20, py + 4, 16, 16, Component.literal("▶"), b ->
-                ClientShopData.setCurrentPage(ClientShopData.getCurrentPage() + 1), null, ClientShopData::getTheme));
+                ClientShopData.stepPage(1), null, ClientShopData::getTheme));
 
         // 購入ボタン
         buyButtons.clear();
+        labelsForSell = null;
         addBuyButton("1個購入", 1, py + 46);
         buy10Button = addBuyButton("10個購入", 10, py + 66);
         buy64Button = addBuyButton("64個購入", 64, py + 86);
@@ -198,12 +195,48 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
     }
 
     private Button addBuyButton(String label, int times, int y) {
-        Button button = new ThemedButton(panelX() + 4, y, PANEL_W - 8, 18, Component.literal(label), b -> buySelected(times),
+        Button button = new ThemedButton(panelX() + 4, y, PANEL_W - 8, 18, Component.literal(label), b -> tradeSelected(times),
                 Tooltip.create(Component.literal(times == ShopTransaction.BUY_MAX
                         ? "支払える限り購入します（インベントリがいっぱいになると止まります）"
                         : "取引を " + times + " 回行います")), ClientShopData::getTheme);
         buyButtons.add(addRenderableWidget(button));
         return button;
+    }
+
+    /** 右のボタン：ふだんは買う、売却モードでは売る */
+    private void tradeSelected(int times) {
+        if (ClientShopData.isSellMode()) sellSelected(times);
+        else buySelected(times);
+    }
+
+    /** 右のボタンの文字と説明（上から 1回・10回・64回・できるだけ） */
+    private static final String[] BUY_LABELS = {"1個購入", "10個購入", "64個購入", "買えるだけ購入"};
+    private static final String[] SELL_LABELS = {"1回売る", "10回売る", "64回売る", "全部売る"};
+    private static final int[] TIMES = {1, 10, 64, ShopTransaction.BUY_MAX};
+    private Boolean labelsForSell = null;
+
+    private void updateButtonLabels() {
+        boolean sell = ClientShopData.isSellMode();
+        if (labelsForSell != null && labelsForSell == sell) return;
+        labelsForSell = sell;
+        for (int i = 0; i < buyButtons.size(); i++) {
+            Button b = buyButtons.get(i);
+            b.setMessage(Component.literal(sell ? SELL_LABELS[i] : BUY_LABELS[i]));
+            boolean max = TIMES[i] == ShopTransaction.BUY_MAX;
+            b.setTooltip(Tooltip.create(Component.literal(sell
+                    ? (max ? "持っている分を全部売ります" : "販売数ぶんを1回として、" + TIMES[i] + " 回売ります")
+                    : (max ? "支払える限り購入します（インベントリがいっぱいになると止まります）" : "取引を " + TIMES[i] + " 回行います"))));
+        }
+    }
+
+    private void setSellMode(boolean on) {
+        if (on == ClientShopData.isSellMode()) return;
+        searchBox.setValue("");
+        ClientShopData.setSellMode(on);
+        selectedSlot = -1;
+        sellScroll = 0;
+        draggingThumb = false;
+        updateButtonStates();
     }
 
     private void buySelected(int times) {
@@ -224,45 +257,31 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
                 selectedSlot, ClientShopData.getCurrentShopName(), times));
     }
 
-    /** カテゴリの切り替え（すべて → カテゴリ1 → カテゴリ2 → … → すべて） */
-    private void cycleCategory() {
-        List<String> cats = ClientShopData.getCategories();
-        String cur = ClientShopData.getFilterCategory();
-        int i = cats.indexOf(cur);
-        String next = i + 1 < cats.size() ? cats.get(i + 1) : "";
-        ClientShopData.setFilter(searchBox.getValue(), next);
-    }
-
     private void updateButtonStates() {
-        int page = ClientShopData.getCurrentPage();
-        int pages = ClientShopData.getPageCount();
-        if (prevPageButton != null) prevPageButton.active = page > 0;
-        if (nextPageButton != null) nextPageButton.active = page < pages - 1;
+        updateButtonLabels();
+        // 売却モードは縦のリストなので、ページはない
+        if (prevPageButton != null) prevPageButton.visible = !ClientShopData.isSellMode();
+        if (nextPageButton != null) nextPageButton.visible = !ClientShopData.isSellMode();
+        if (prevPageButton != null) prevPageButton.active = ClientShopData.neighborPage(-1) >= 0;
+        if (nextPageButton != null) nextPageButton.active = ClientShopData.neighborPage(1) >= 0;
 
         Optional<ShopData> selected = selectedSlot >= 0 ? ClientShopData.getShopItemAtSlot(selectedSlot) : Optional.empty();
         boolean hasSelection = selected.isPresent();
         if (!hasSelection) selectedSlot = -1;
         int remaining = hasSelection ? ClientShopData.getRemaining(selected.get()) : 0;
-        for (Button b : buyButtons) b.active = hasSelection && remaining > 0;
+        for (Button b : buyButtons) b.active = hasSelection && remaining > 0 && selected.get().canBuy();
 
         // 10個・64個は、その回数ぶん払えない（または購入上限を超える）ときは押せない
         Player player = Minecraft.getInstance().player;
         int affordable = 0;
-        if (hasSelection && player != null) {
+        if (hasSelection && player != null && selected.get().canBuy()) {
             affordable = Math.min(remaining, eff(selected.get()).countAffordable(player, ClientShopData.SCORES, 64));
         }
-        if (sellButton != null) {
-            boolean canSell = hasSelection && selected.get().canBuyBack();
-            sellButton.visible = canSell;
-            sellAllButton.visible = canSell;
-            int owned = canSell && player != null ? ShopData.countItem(player, selected.get().getBaseItem()) : 0;
-            sellButton.active = canSell && owned >= selected.get().getSellCount();
-            sellAllButton.active = sellButton.active;
-        }
-        if (categoryButton != null) {
-            categoryButton.visible = !ClientShopData.getCategories().isEmpty();
-            String cat = ClientShopData.getFilterCategory();
-            categoryButton.setMessage(Component.literal(cat.isEmpty() ? "すべて" : cat));
+        if (ClientShopData.isSellMode()) {
+            // 売却モード：持っている数で、その回数ぶん売れるときだけ押せる
+            int can = hasSelection && player != null ? sellableTimes(player, selected.get()) : 0;
+            for (int i = 0; i < buyButtons.size(); i++) buyButtons.get(i).active = can >= Math.max(1, TIMES[i]);
+            return;
         }
         if (buy10Button != null) buy10Button.active = affordable >= 10;
         if (buy64Button != null) buy64Button.active = affordable >= 64;
@@ -278,17 +297,18 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         int gx = previewX(), gw = panelX() + PANEL_W - gx;
         effects.render(guiGraphics, ClientShopData.getTheme(), gx + 3, topPos + 3, gw - 6, imageHeight - 6);
         renderSign(guiGraphics);
+        renderTabs(guiGraphics, mouseX, mouseY);
         renderShopItems(guiGraphics, leftPos, topPos);
         renderItemInfo(guiGraphics);
         renderSidePanel(guiGraphics);
-        renderPreview(guiGraphics, mouseX, mouseY);
+        if (!ClientShopData.isSellMode()) renderPreview(guiGraphics, mouseX, mouseY);
         renderShopkeeper(guiGraphics, mouseX, mouseY);
     }
 
     // ===================== ショップ名の看板 =====================
 
     private boolean showSign() {
-        return topPos >= SIGN_SPACE;
+        return topPos >= SIGN_SPACE + (tabsShown ? TAB_H : 0);
     }
 
     /** 商品の枠の上に、テーマの枠でショップ名の看板を吊るす */
@@ -297,12 +317,13 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         ShopTheme theme = ClientShopData.getTheme();
         String name = ClientShopData.getCurrentShopName();
         int w = Math.max(70, font.width(name) + 24), h = 17;
-        int x = leftPos + (imageWidth - w) / 2, y = topPos - h - 4;
+        int bottom = topPos - (tabsShown ? TAB_H : 0);   // ひもの下の端（タブがあればタブの上）
+        int x = leftPos + (imageWidth - w) / 2, y = bottom - h - 4;
         // 吊るすひも（2本）
         int rope = 0xFF000000 | (theme.sub & 0xFFFFFF);
         for (int rx : new int[]{x + 10, x + w - 11}) {
-            g.fill(rx, y + h - 2, rx + 1, topPos + 1, 0xFF2A2A2A);
-            g.fill(rx + 1, y + h - 2, rx + 2, topPos + 1, rope);
+            g.fill(rx, y + h - 2, rx + 1, bottom + 1, 0xFF2A2A2A);
+            g.fill(rx + 1, y + h - 2, rx + 2, bottom + 1, rope);
         }
         g.blitNineSliced(theme.dialog, x, y, w, h, 5, 5, 200, 90, 0, 0);
         // 両はしに小さな飾り
@@ -388,6 +409,11 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         boolean soldOut = selected.isPresent() && ClientShopData.getRemaining(selected.get()) <= 0;
         if (now - lastBuyTime < 2500 && lastBuyTime >= lastFailTime) {
             lines = keeperLines("bought", LINES_BOUGHT); situation = "bought" + lastBuyTime; color = 0xC04010;
+        } else if (ClientShopData.isSellMode()) {
+            boolean none = selected.isPresent() && player != null && sellableTimes(player, selected.get()) <= 0;
+            lines = selected.isEmpty() ? LINES_SELL : none ? LINES_NO_ITEM : LINES_SELL_SELECTED;
+            situation = selected.isEmpty() ? "idle" : (none ? "noitem" : "sell") + selectedSlot;
+            color = none ? 0xA02020 : 0x303030;
         } else if (now - lastFailTime < 2500) {
             lines = soldOut ? keeperLines("soldout", LINES_SOLD_OUT) : keeperLines("poor", LINES_POOR);
             situation = "failed" + lastFailTime; color = 0xA02020;
@@ -538,10 +564,23 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
     }
 
     private void renderCustomBackground(GuiGraphics guiGraphics, int x, int y) {
+        if (ClientShopData.isSellMode()) {
+            // 売却モードはプレビューを出さず、その場所まで枠を広げる
+            ShopTheme theme = ClientShopData.getTheme();
+            guiGraphics.blitNineSliced(theme.dialog, previewX(), y, sellW(), TOTAL_H, 8, 8, 200, 90, 0, 0);
+            guiGraphics.blitNineSliced(theme.dialog, listX(), y + OWN_Y, listW(), OWN_H, 2, 2, 68, 68, 0, 96);
+            guiGraphics.drawString(font, "お店が買い取る物", previewX() + 9, y + 5, theme.title, false);
+            guiGraphics.drawString(font, "持ち物", listX() + (ownX(0) - listX() - font.width("持ち物")) / 2, y + OWN_Y + OWN_H / 2 - 4, 0xFFFFFF, true);
+            return;
+        }
         guiGraphics.blit(ClientShopData.getTheme().main, x, y, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
     }
 
     private void renderShopItems(GuiGraphics guiGraphics, int x, int y) {
+        if (ClientShopData.isSellMode()) {
+            renderSellList(guiGraphics);
+            return;
+        }
         Player player = Minecraft.getInstance().player;
 
         for (int i = 0; i < VISIBLE_SLOTS; i++) {
@@ -549,44 +588,43 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             if (shopDataOpt.isEmpty()) continue;
             ShopData shopData = shopDataOpt.get();
 
-            int slotX = x + 8 + (i % Main.SlotColumns) * 18;
-            int slotY = y + 18 + (i / Main.SlotColumns) * 18;
+            int slotX = x + 8 + (i % Main.SlotColumns) * Main.SlotPx;
+            int slotY = y + 18 + (i / Main.SlotColumns) * Main.SlotPx;
+            int end = CELL;   // 内側の右下
 
             // 購入上限に達したものは灰色、買えないものは赤くする
             if (ClientShopData.getRemaining(shopData) <= 0) {
-                guiGraphics.fill(slotX, slotY, slotX + 16, slotY + 16, 0x90404040);
+                guiGraphics.fill(slotX, slotY, slotX + end, slotY + end, 0x90404040);
             } else if (player != null && !eff(shopData).canAfford(player, ClientShopData.SCORES)) {
-                guiGraphics.fill(slotX, slotY, slotX + 16, slotY + 16, 0x60FF0000);
+                guiGraphics.fill(slotX, slotY, slotX + end, slotY + end, 0x60FF0000);
             }
 
             ItemStack itemStack = shopData.getItemStack();
-            boolean hovered = lastMouseX >= slotX - 1 && lastMouseX < slotX + 17 && lastMouseY >= slotY - 1 && lastMouseY < slotY + 17;
+            boolean hovered = lastMouseX >= slotX - 1 && lastMouseX <= slotX + end && lastMouseY >= slotY - 1 && lastMouseY <= slotY + end;
             int glow = ClientShopData.getTheme().selection;
             if (hovered) {
-                // マウスを乗せた商品：少し浮き上がって大きくなり、ふちが光る
+                // マウスを乗せた商品：ふちが光る
                 float pulse = 0.6f + 0.4f * net.minecraft.util.Mth.sin(net.minecraft.Util.getMillis() / 150f);
                 int a = (int) (pulse * 160);
-                guiGraphics.fill(slotX - 1, slotY - 1, slotX + 17, slotY + 17, (a / 3 << 24) | glow);
-                guiGraphics.renderOutline(slotX - 1, slotY - 1, 18, 18, (a << 24) | glow);
-                guiGraphics.pose().pushPose();
-                guiGraphics.pose().translate(slotX + 8, slotY + 7, 100);   // まわりの商品より手前
-                guiGraphics.pose().scale(1.2f, 1.2f, 1f);
-                guiGraphics.pose().translate(-8, -8, 0);
-                guiGraphics.renderItem(itemStack, 0, 0);
-                guiGraphics.renderItemDecorations(this.font, itemStack, 0, 0,
-                        shopData.getSellCount() > 1 ? String.valueOf(shopData.getSellCount()) : null);
-                guiGraphics.pose().popPose();
-            } else {
-                guiGraphics.renderItem(itemStack, slotX, slotY);
-                guiGraphics.renderItemDecorations(this.font, itemStack, slotX, slotY,
-                        shopData.getSellCount() > 1 ? String.valueOf(shopData.getSellCount()) : null);
+                guiGraphics.fill(slotX - 1, slotY - 1, slotX + end + 1, slotY + end + 1, (a / 3 << 24) | glow);
+                guiGraphics.renderOutline(slotX - 1, slotY - 1, end + 2, end + 2, (a << 24) | glow);
             }
+            // 商品はふつうの1.5倍。マウスを乗せるとさらに大きくなって、まわりの商品より手前に出る
+            float scale = hovered ? 1.75f : 1.5f;
+            guiGraphics.pose().pushPose();
+            guiGraphics.pose().translate(slotX + end / 2f, slotY + end / 2f, hovered ? 100 : 0);
+            guiGraphics.pose().scale(scale, scale, 1f);
+            guiGraphics.pose().translate(-8, -8, 0);
+            guiGraphics.renderItem(itemStack, 0, 0);
+            guiGraphics.renderItemDecorations(this.font, itemStack, 0, 0,
+                    shopData.getSellCount() > 1 ? String.valueOf(shopData.getSellCount()) : null);
+            guiGraphics.pose().popPose();
 
             // コスト（最大4つ）を小さく表示
             List<ShopCost> costs = shopData.getCosts();
             for (int c = 0; c < costs.size() && c < COST_ICON_POS.length; c++) {
                 renderCurrencyItem(guiGraphics, costs.get(c).getDisplayStack(),
-                        slotX + COST_ICON_POS[c][0], slotY + COST_ICON_POS[c][1], 0.4f);
+                        slotX + COST_ICON_POS[c][0], slotY + COST_ICON_POS[c][1], 0.6f);
             }
 
             // 選択中：ふちがゆっくり明滅し、四隅がきらっと光る
@@ -595,18 +633,305 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
                 int a = (int) ((0.7f + 0.3f * net.minecraft.util.Mth.sin(t * 4f)) * 255);
                 guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(0, 0, 300);
-                guiGraphics.renderOutline(slotX - 1, slotY - 1, 18, 18, (a << 24) | glow);
-                guiGraphics.renderOutline(slotX - 2, slotY - 2, 20, 20, ((a / 3) << 24) | glow);
+                guiGraphics.renderOutline(slotX - 1, slotY - 1, end + 2, end + 2, (a << 24) | glow);
+                guiGraphics.renderOutline(slotX - 2, slotY - 2, end + 4, end + 4, ((a / 3) << 24) | glow);
                 int sp = (int) ((t * 2) % 4);   // 四隅を順番に光らせる
-                int[][] corners = {{slotX - 2, slotY - 2}, {slotX + 17, slotY - 2}, {slotX + 17, slotY + 17}, {slotX - 2, slotY + 17}};
-                guiGraphics.fill(corners[sp][0], corners[sp][1], corners[sp][0] + 1, corners[sp][1] + 1, 0xFFFFFFFF);
+                int lo = -2, hi = end + 1;
+                int[][] corners = {{lo, lo}, {hi, lo}, {hi, hi}, {lo, hi}};
+                guiGraphics.fill(slotX + corners[sp][0], slotY + corners[sp][1], slotX + corners[sp][0] + 1, slotY + corners[sp][1] + 1, 0xFFFFFFFF);
                 guiGraphics.pose().popPose();
+            }
+        }
+    }
+
+    /** 今持っている分で何回売れるか */
+    private static int sellableTimes(Player player, ShopData d) {
+        return ShopData.countItem(player, d.getBaseItem()) / d.getSellCount();
+    }
+
+    // ===================== 売却モードの商品のリスト（縦に並べてスクロール） =====================
+
+    private static final int LIST_Y = 17, ROW_H = 21, LIST_ROWS = 4, LIST_H = LIST_ROWS * ROW_H + 3, BAR_W = 6;
+    /** リストの一番上に出ている行 */
+    private int sellScroll = 0;
+    /** スクロールバーのつまみをつかんでいるか */
+    private boolean draggingThumb = false;
+
+    /** 売却モードの枠の幅（プレビューの左端から商品の枠の右端まで） */
+    private int sellW() {
+        return leftPos + imageWidth - previewX();
+    }
+
+    private int listX() {
+        return previewX() + 7;
+    }
+
+    private int listW() {
+        return sellW() - 14;
+    }
+
+    private static int maxSellScroll() {
+        return Math.max(0, ClientShopData.getSellList().size() - LIST_ROWS);
+    }
+
+    private void scrollSellList(int to) {
+        sellScroll = net.minecraft.util.Mth.clamp(to, 0, maxSellScroll());
+    }
+
+    private int rowX() {
+        return listX() + 2;
+    }
+
+    private int rowY(int row) {
+        return topPos + LIST_Y + 2 + row * ROW_H;
+    }
+
+    private int rowW() {
+        return listW() - 4 - (maxSellScroll() > 0 ? BAR_W + 2 : 0);
+    }
+
+    private int barX() {
+        return listX() + listW() - 2 - BAR_W;
+    }
+
+    /** マウスの下の行の商品のスロット番号（なければ -1） */
+    private int sellRowAt(double mouseX, double mouseY) {
+        List<Integer> list = ClientShopData.getSellList();
+        for (int row = 0; row < LIST_ROWS && sellScroll + row < list.size(); row++) {
+            if (EditorWidgets.inside(mouseX, mouseY, rowX(), rowY(row), rowW(), ROW_H - 1)) return list.get(sellScroll + row);
+        }
+        return -1;
+    }
+
+    /** その商品の行が見えるところまでスクロールする */
+    private void revealInSellList(int slot) {
+        int i = ClientShopData.getSellList().indexOf(slot);
+        if (i >= 0) scrollSellList(net.minecraft.util.Mth.clamp(sellScroll, i - LIST_ROWS + 1, i));
+    }
+
+    /** 1行に1つ：アイテム・名前・何個で1回か・所持数・もらえるもの */
+    private void renderSellList(GuiGraphics g) {
+        Player player = Minecraft.getInstance().player;
+        if (player == null) return;
+        ShopTheme theme = ClientShopData.getTheme();
+        scrollSellList(sellScroll);   // 検索などで数が減ったとき
+        g.blitNineSliced(theme.dialog, listX(), topPos + LIST_Y, listW(), LIST_H, 2, 2, 68, 68, 0, 96);
+
+        List<Integer> list = ClientShopData.getSellList();
+        if (list.isEmpty()) g.drawString(font, "見つかりませんでした", rowX() + 6, rowY(0) + 6, 0xE0E0E0, true);
+        int over = sellRowAt(lastMouseX, lastMouseY), w = rowW(), x = rowX();
+        for (int row = 0; row < LIST_ROWS && sellScroll + row < list.size(); row++) {
+            int slot = list.get(sellScroll + row), y = rowY(row), h = ROW_H - 1;
+            Optional<ShopData> item = ClientShopData.getShopItemAtSlot(slot);
+            if (item.isEmpty()) continue;
+            ShopData d = item.get();
+            boolean can = sellableTimes(player, d) > 0;
+            g.fill(x, y, x + w, y + h, slot == over ? 0x30FFFFFF : 0x58000000);
+            if (slot == selectedSlot) g.renderOutline(x, y, w, h, 0xFF000000 | theme.selection);
+
+            g.renderItem(d.getBaseItem(), x + 3, y + 2);
+            // もらえるもの（右寄せ、2つまで。全部はマウスを乗せると出る）
+            int rx = x + w - 3;
+            List<ShopCost> rewards = d.getBuybackRewards();
+            for (int i = Math.min(2, rewards.size()) - 1; i >= 0; i--) {
+                rx -= 18;
+                ItemStack icon = rewards.get(i).getDisplayStack();
+                g.renderItem(icon, rx, y + 2);
+                g.renderItemDecorations(font, icon, rx, y + 2, String.valueOf(rewards.get(i).getAmount()));
+            }
+            rx -= 11;
+            g.drawString(font, "→", rx, y + 6, 0xE0E0E0, true);
+            int textW = rx - 4 - (x + 23);
+            g.drawString(font, font.plainSubstrByWidth(d.getBaseItem().getHoverName().getString(), textW), x + 23, y + 1, can ? 0xFFFFFF : 0xC8C8C8, true);
+            String count = d.getSellCount() + "個で1回  所持" + ShopData.countItem(player, d.getBaseItem());
+            g.drawString(font, font.plainSubstrByWidth(count, textW), x + 23, y + 11, can ? 0xA0FFA0 : 0xBCB4AC, true);
+        }
+
+        int max = maxSellScroll();
+        if (max > 0) {
+            int top = topPos + LIST_Y + 2, h = LIST_H - 4, thumb = thumbH(), ty = top + (h - thumb) * sellScroll / max;
+            boolean hot = draggingThumb || EditorWidgets.inside(lastMouseX, lastMouseY, barX(), top, BAR_W, h);
+            g.fill(barX(), top, barX() + BAR_W, top + h, 0x70000000);
+            g.fill(barX() + 1, ty, barX() + BAR_W - 1, ty + thumb, 0xFF000000 | (hot ? theme.selection : theme.buttonTextOff));
+        }
+    }
+
+    private static int thumbH() {
+        return Math.max(12, (LIST_H - 4) * LIST_ROWS / Math.max(1, ClientShopData.getSellList().size()));
+    }
+
+    /** つまみの真ん中がマウスの高さに来るようにスクロールする */
+    private void dragThumbTo(double mouseY) {
+        double room = LIST_H - 4 - thumbH();
+        scrollSellList((int) Math.round((mouseY - (topPos + LIST_Y + 2) - thumbH() / 2.0) / room * maxSellScroll()));
+    }
+
+    /** リストをクリック：商品を選ぶ（Shift なら1回売る）。スクロールバーならつかむ */
+    private boolean clickSellList(double mouseX, double mouseY) {
+        if (!ClientShopData.isSellMode()) return false;
+        if (maxSellScroll() > 0 && EditorWidgets.inside(mouseX, mouseY, barX(), topPos + LIST_Y, BAR_W, LIST_H)) {
+            draggingThumb = true;
+            dragThumbTo(mouseY);
+            return true;
+        }
+        int slot = sellRowAt(mouseX, mouseY);
+        if (slot < 0) return false;
+        selectedSlot = slot;
+        if (Screen.hasShiftDown()) sellSelected(1);
+        updateButtonStates();
+        return true;
+    }
+
+    // ===================== ページ（カテゴリ）のタブ =====================
+
+    private static final int TAB_H = 15, TAB_MAX_W = 76, TAB_ARROW_W = 12;
+    /** タブを出しているか（出すとショップ全体が少し下がるので、変わったら並べ直す） */
+    private boolean tabsShown = false;
+    /** タブが並びきらないとき、左端に出すタブの番号 */
+    private int tabScroll = 0;
+    private int lastCurrentTab = -1;
+
+    /** 1つのタブ。page >= 0 ならそのページへ飛び、そうでなければ category で絞り込む */
+    private record Tab(String label, int page, String category, int x, int w) {}
+
+    /** 画面に並べるタブと、左右の矢印の位置（並びきるなら矢印はなし） */
+    private record TabBar(List<Tab> tabs, int left, int right, boolean arrowLeft, boolean arrowRight) {}
+
+    /** ページが1つだけで名前もカテゴリもなければ、タブは出さない */
+    private static boolean hasTabs() {
+        return ClientShopData.hasSellable() || ClientShopData.getAllPageCount() > 1 || !ClientShopData.getPageName(0).isEmpty() || !ClientShopData.getCategories().isEmpty();
+    }
+
+    private TabBar tabBar() {
+        List<Tab> all = new ArrayList<>();
+        int total = 0, current = -1;
+        for (int i = 0; i < ClientShopData.getAllPageCount(); i++) {
+            if (ClientShopData.isSellOnlyPage(i)) continue;   // 売却タブにだけ出る
+            String name = ClientShopData.getPageName(i);
+            if (!ClientShopData.isFiltering() && i == ClientShopData.getCurrentPage()) current = all.size();
+            all.add(new Tab(name.isEmpty() ? String.valueOf(i + 1) : name, i, "", 0, 0));
+        }
+        for (String c : ClientShopData.getCategories()) {
+            if (c.equals(ClientShopData.getFilterCategory())) current = all.size();
+            all.add(new Tab("◆" + c, -1, c, 0, 0));
+        }
+        int[] w = new int[all.size()];
+        for (int i = 0; i < w.length; i++) total += w[i] = Math.max(18, Math.min(TAB_MAX_W, font.width(all.get(i).label) + 10));
+
+        // ふつうは商品の枠の左から。入りきらなければプレビューの上から全体の幅を使い、それでもだめなら矢印で送る
+        int end = panelX() + PANEL_W - (ClientShopData.hasSellable() ? sellTabW() + 4 : 0);   // 右端は「売却」の場所
+        int left = total <= end - leftPos ? leftPos : previewX();
+        boolean scroll = total > end - left;
+        int x0 = left + (scroll ? TAB_ARROW_W : 0), room = end - left - (scroll ? TAB_ARROW_W * 2 : 0);
+        if (!scroll) tabScroll = 0;
+        tabScroll = Math.max(0, Math.min(tabScroll, w.length - 1));
+        if (scroll && current != lastCurrentTab && current >= 0) {   // 今のページのタブが見えるところまで送る
+            tabScroll = Math.min(tabScroll, current);
+            while (sum(w, tabScroll, current + 1) > room) tabScroll++;
+        }
+        lastCurrentTab = current;
+        while (tabScroll > 0 && sum(w, tabScroll - 1, w.length) <= room) tabScroll--;   // 右に余りを作らない
+
+        List<Tab> shown = new ArrayList<>();
+        int x = x0, i = tabScroll;
+        for (; i < w.length && x + w[i] <= x0 + room; i++) {
+            Tab t = all.get(i);
+            shown.add(new Tab(t.label, t.page, t.category, x, w[i]));
+            x += w[i];
+        }
+        return new TabBar(shown, left, end, scroll && tabScroll > 0, scroll && i < w.length);
+    }
+
+    private int sellTabW() {
+        return font.width("売却") + 16;
+    }
+
+    private static int sum(int[] w, int from, int to) {
+        int n = 0;
+        for (int i = from; i < to; i++) n += w[i];
+        return n;
+    }
+
+    private static boolean isCurrent(Tab t) {
+        if (t.page >= 0) return !ClientShopData.isFiltering() && t.page == ClientShopData.getCurrentPage();
+        return t.category.equals(ClientShopData.getFilterCategory());
+    }
+
+    private void renderTabs(GuiGraphics g, int mouseX, int mouseY) {
+        if (!tabsShown) return;
+        TabBar bar = tabBar();
+        ShopTheme theme = ClientShopData.getTheme();
+        int y = topPos - TAB_H;
+        for (Tab t : bar.tabs) {
+            boolean current = isCurrent(t), hover = EditorWidgets.inside(mouseX, mouseY, t.x, y, t.w, TAB_H);
+            int top = current ? y : y + 2;   // 今のページのタブだけ少し高い
+            g.blitNineSliced(theme.buttons, t.x, top, t.w, topPos + 1 - top, 4, 4, 200, 20, 0, hover || current ? 20 : 0);
+            if (current) g.fill(t.x + 2, topPos - 2, t.x + t.w - 2, topPos, 0xFF000000 | theme.selection);
+            String text = font.plainSubstrByWidth(t.label, t.w - 8);
+            g.drawString(font, text, t.x + (t.w - font.width(text)) / 2, top + 3, current ? theme.selection : theme.buttonText, true);
+        }
+        if (ClientShopData.hasSellable()) {
+            boolean on = ClientShopData.isSellMode();
+            int w = sellTabW(), x = panelX() + PANEL_W - w, top = on ? y : y + 2;
+            boolean hover = EditorWidgets.inside(mouseX, mouseY, x, y, w, TAB_H);
+            g.blitNineSliced(theme.buttons, x, top, w, topPos + 1 - top, 4, 4, 200, 20, 0, hover || on ? 20 : 0);
+            if (on) g.fill(x + 2, topPos - 2, x + w - 2, topPos, 0xFF40D060);
+            g.drawString(font, "売却", x + 8, top + 3, 0x90FF90, true);
+        }
+        if (bar.arrowLeft) g.drawString(font, "◀", bar.left + 2, y + 5, 0xFFFFFF, true);
+        if (bar.arrowRight) g.drawString(font, "▶", bar.right - TAB_ARROW_W + 3, y + 5, 0xFFFFFF, true);
+    }
+
+    /** タブの列の上にマウスがあるか */
+    private boolean overTabs(double mouseX, double mouseY) {
+        return tabsShown && EditorWidgets.inside(mouseX, mouseY, previewX(), topPos - TAB_H, panelX() + PANEL_W - previewX(), TAB_H);
+    }
+
+    private boolean clickTab(double mouseX, double mouseY) {
+        if (!overTabs(mouseX, mouseY)) return false;
+        TabBar bar = tabBar();
+        if (bar.arrowLeft && mouseX >= bar.left && mouseX < bar.left + TAB_ARROW_W) tabScroll--;
+        else if (bar.arrowRight && mouseX >= bar.right - TAB_ARROW_W && mouseX < bar.right) tabScroll++;
+        else {
+            Tab hit = null;
+            for (Tab t : bar.tabs) if (mouseX >= t.x && mouseX < t.x + t.w) hit = t;
+            int sellX = panelX() + PANEL_W - sellTabW();
+            boolean sell = ClientShopData.hasSellable() && mouseX >= sellX && mouseX < sellX + sellTabW();
+            if (hit == null && !sell) return false;
+            setSellMode(sell);
+            if (sell) {
+                playClick();
+                return true;
+            }
+            searchBox.setValue("");
+            ClientShopData.setFilter("", hit.category);
+            if (hit.page >= 0) ClientShopData.setCurrentPage(hit.page);
+        }
+        playClick();
+        return true;
+    }
+
+    private static void playClick() {
+        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1F));
+    }
+
+    /** 長くて切れている名前は、マウスを乗せると全部出す */
+    private void renderTabTooltip(GuiGraphics g, int mouseX, int mouseY) {
+        if (!overTabs(mouseX, mouseY)) return;
+        for (Tab t : tabBar().tabs) {
+            if (mouseX >= t.x && mouseX < t.x + t.w && font.width(t.label) > t.w - 8) {
+                g.renderTooltip(font, Component.literal(t.label), mouseX, mouseY);
             }
         }
     }
 
     /** 商品スロットの下に、選んでいる商品の名前・価格・購入上限を出す */
     private void renderItemInfo(GuiGraphics g) {
+        if (ClientShopData.isSellMode()) {
+            renderSellInventory(g);
+            return;
+        }
         int x = leftPos + INFO_X + 4, y = topPos + INFO_Y + 4, w = imageWidth - INFO_X * 2 - 8;
         Optional<ShopData> selected = selectedSlot >= 0 ? ClientShopData.getShopItemAtSlot(selectedSlot) : Optional.empty();
         if (selected.isEmpty()) {
@@ -654,17 +979,73 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             g.drawString(font, font.plainSubstrByWidth(status.toString(), w), x, y + 28, empty ? 0xFF7070 : 0x80E0FF, true);
         }
 
-        // 買い取り
-        if (d.canBuyBack()) {
-            StringBuilder sb = new StringBuilder("買い取り: ");
-            List<ShopCost> rewards = d.getBuybackRewards();
-            if (rewards.isEmpty()) sb.append("なし");
-            for (int i = 0; i < rewards.size(); i++) {
-                if (i > 0) sb.append(" + ");
-                sb.append(rewards.get(i).getDescription());
-            }
-            g.drawString(font, font.plainSubstrByWidth(sb.toString(), w - 96), x, y + 41, 0xA0FFA0, true);
+        if (d.canBuyBack()) g.drawString(font, "上の「売却」から、お店に売ることもできます", x, y + 41, 0xA0FFA0, true);
+    }
+
+    // ===================== 売却モードの下の枠（自分の持ち物） =====================
+
+    private static final int OWN_COLS = 9, OWN_ROWS = 4;
+    /** 持ち物の枠の位置と高さ（リストのすぐ下から、全体の枠の下まで） */
+    private static final int OWN_Y = LIST_Y + LIST_H + 4, OWN_H = TOTAL_H - 6 - OWN_Y;
+
+    /** 下の枠の i 番目に出す持ち物の番号（上からメインの27個、最後の9個がホットバー） */
+    private static int ownIndex(int i) {
+        return i < 27 ? i + 9 : i - 27;
+    }
+
+    private int ownX(int i) {
+        return listX() + (listW() - OWN_COLS * 18) / 2 + (i % OWN_COLS) * 18;
+    }
+
+    private int ownY(int i) {
+        int gap = i >= 27 ? 4 : 0;   // ホットバーは少し離す
+        return topPos + OWN_Y + (OWN_H - OWN_ROWS * 18 - 4) / 2 + (i / OWN_COLS) * 18 + gap;
+    }
+
+    /** マウスの下の持ち物（下の枠の何番目か。なければ -1） */
+    private int ownAt(double mouseX, double mouseY) {
+        if (!ClientShopData.isSellMode()) return -1;
+        for (int i = 0; i < OWN_COLS * OWN_ROWS; i++) if (EditorWidgets.inside(mouseX, mouseY, ownX(i), ownY(i), 18, 18)) return i;
+        return -1;
+    }
+
+    /** 自分の持ち物を並べる。お店が買い取るものは明るく、買い取らないものは暗くする */
+    private void renderSellInventory(GuiGraphics g) {
+        Player player = Minecraft.getInstance().player;
+        if (player == null) return;
+        int glow = ClientShopData.getTheme().selection;
+        int over = ownAt(lastMouseX, lastMouseY);
+        for (int i = 0; i < OWN_COLS * OWN_ROWS; i++) {
+            int x = ownX(i), y = ownY(i);
+            g.fill(x, y, x + 18, y + 18, 0x50000000);
+            g.fill(x + 1, y + 1, x + 17, y + 17, 0x30FFFFFF);
+            ItemStack stack = player.getInventory().items.get(ownIndex(i));
+            if (stack.isEmpty()) continue;
+            Optional<ShopData> match = ClientShopData.findSellable(stack);
+            g.renderItem(stack, x + 1, y + 1);
+            g.renderItemDecorations(font, stack, x + 1, y + 1);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 300);
+            if (match.isEmpty()) g.fill(x + 1, y + 1, x + 17, y + 17, 0xB0201810);
+            else if (match.get().getSlotNo() == selectedSlot) g.renderOutline(x, y, 18, 18, 0xFF000000 | glow);
+            else if (i == over) g.renderOutline(x, y, 18, 18, 0x90000000 | glow);
+            g.pose().popPose();
         }
+    }
+
+    /** 持ち物をクリック：買い取ってくれる商品を選ぶ（Shift なら1回売る） */
+    private boolean clickOwn(double mouseX, double mouseY) {
+        int i = ownAt(mouseX, mouseY);
+        Player player = Minecraft.getInstance().player;
+        if (i < 0 || player == null) return false;
+        Optional<ShopData> match = ClientShopData.findSellable(player.getInventory().items.get(ownIndex(i)));
+        if (match.isEmpty()) return true;
+        selectedSlot = match.get().getSlotNo();
+        searchBox.setValue("");
+        revealInSellList(selectedSlot);
+        if (Screen.hasShiftDown()) sellSelected(1);
+        updateButtonStates();
+        return true;
     }
 
     private void renderSidePanel(GuiGraphics g) {
@@ -674,7 +1055,8 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         g.blit(theme.side, px, py, 68, 0, PANEL_W, PANEL_H, 256, 256);
 
         // ページ表示
-        String pageText = (ClientShopData.getCurrentPage() + 1) + " / " + ClientShopData.getPageCount();
+        String pageText = ClientShopData.isSellMode() ? "売却" : (ClientShopData.getCurrentPage() + 1) + " / " + ClientShopData.getPageCount();
+        if (font.width(pageText) > PANEL_W - 44) pageText = pageText.replace(" ", "");   // 2けたのページは矢印に重ならないように詰める
         g.drawString(font, pageText, px + (PANEL_W - font.width(pageText)) / 2, py + 8, theme.text, false);
 
         // 選択中の商品
@@ -682,13 +1064,28 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         if (selected.isPresent()) {
             ShopData d = selected.get();
             g.renderItem(d.getItemStack(), px + 5, py + 26);
+            if (ClientShopData.isSellMode()) {
+                // 売る数 → もらえるもの（2つまで。全部はマウスを乗せると出る）
+                Player player = Minecraft.getInstance().player;
+                int times = player == null ? 0 : sellableTimes(player, d);
+                g.drawString(font, "×" + d.getSellCount() + "→", px + 24, py + 26, theme.text, false);
+                g.drawString(font, times + "回分", px + 24, py + 35, times > 0 ? theme.ok : theme.ng, false);
+                List<ShopCost> rewards = d.getBuybackRewards();
+                for (int i = 0; i < rewards.size() && i < 2; i++) {
+                    int rx = px + PANEL_W - 21 - i * 17;
+                    if (i > 0 && rx < px + 24 + font.width("×" + d.getSellCount() + "→")) break;
+                    g.renderItem(rewards.get(i).getDisplayStack(), rx, py + 26);
+                    g.renderItemDecorations(font, rewards.get(i).getDisplayStack(), rx, py + 26, String.valueOf(rewards.get(i).getAmount()));
+                }
+                return;
+            }
             g.drawString(font, "×" + d.getSellCount() + "/回", px + 25, py + 26, theme.text, false);
             if (d.hasLimit()) {
                 int remaining = ClientShopData.getRemaining(d);
                 g.drawString(font, "残り" + remaining + "回", px + 25, py + 35, remaining > 0 ? theme.ok : theme.ng, false);
             }
         } else {
-            g.drawString(font, "商品を", px + 25, py + 26, theme.sub, false);
+            g.drawString(font, ClientShopData.isSellMode() ? "売る物を" : "商品を", px + 25, py + 26, theme.sub, false);
             g.drawString(font, "クリック", px + 25, py + 35, theme.sub, false);
         }
     }
@@ -706,9 +1103,12 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
     /** マウスを乗せている商品（商品スロットか、右パネルの選択中の欄） */
     private Optional<ShopData> hoveredShopData(int mouseX, int mouseY) {
         Optional<ShopData> hovered = Optional.empty();
-        for (int i = 0; i < VISIBLE_SLOTS; i++) {
+        boolean sell = ClientShopData.isSellMode();
+        int row = sell ? sellRowAt(mouseX, mouseY) : -1;
+        if (row >= 0) return ClientShopData.getShopItemAtSlot(row);
+        for (int i = 0; i < VISIBLE_SLOTS && !sell; i++) {
             Slot slot = menu.slots.get(i);
-            if (isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) {
+            if (isHovering(slot.x, slot.y, CELL, CELL, mouseX, mouseY)) {
                 hovered = ClientShopData.getShopItemOnPage(i);
                 break;
             }
@@ -727,13 +1127,30 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         if (player == null) return;
 
         Optional<ShopData> hovered = hoveredShopData(mouseX, mouseY);
-        if (hovered.isEmpty()) return;
+        if (hovered.isEmpty()) {
+            // 売却モードの持ち物
+            int own = ownAt(mouseX, mouseY);
+            ItemStack stack = own < 0 ? ItemStack.EMPTY : player.getInventory().items.get(ownIndex(own));
+            Optional<ShopData> match = ClientShopData.findSellable(stack);
+            if (match.isPresent()) renderSellTooltip(guiGraphics, player, match.get(), mouseX, mouseY);
+            else if (!stack.isEmpty()) {
+                List<Component> lines = new ArrayList<>(this.getTooltipFromContainerItem(stack));
+                lines.add(Component.literal("このお店では買い取っていません").withStyle(ChatFormatting.GRAY));
+                guiGraphics.renderTooltip(this.font, lines, stack.getTooltipImage(), stack, mouseX, mouseY);
+            }
+            return;
+        }
         ShopData original = hovered.get();
         ShopData shopData = eff(original);   // 村の英雄のセール対象なら値引き後の価格
         int discount = original.discountPercent(player);
 
         boolean canAfford = shopData.canAfford(player, ClientShopData.SCORES);
         int remaining = ClientShopData.getRemaining(shopData);
+
+        if (ClientShopData.isSellMode()) {
+            renderSellTooltip(guiGraphics, player, original, mouseX, mouseY);
+            return;
+        }
 
         List<Component> price = new ArrayList<>();
         price.add(Component.literal("価格 ").withStyle(ChatFormatting.GOLD)
@@ -751,9 +1168,9 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             price.add(Component.literal(" 無料").withStyle(ChatFormatting.YELLOW));
         }
         for (ShopCost cost : shopData.getCosts()) {
-            boolean ok = ShopData.canAffordSingle(player, ClientShopData.SCORES, cost);
+            boolean ok = shopData.canAffordSingle(player, ClientShopData.SCORES, cost);
             price.add(Component.literal(ok ? " ✔ " : " ✘ ").withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED)
-                    .append(Component.literal(cost.getDescription() + haveText(player, cost)).withStyle(ChatFormatting.YELLOW)));
+                    .append(Component.literal(cost.getDescription() + haveText(player, shopData, cost)).withStyle(ChatFormatting.YELLOW)));
         }
         if (shopData.hasLimit()) {
             price.add(Component.literal("購入上限: 残り " + remaining + " / " + shopData.getLimit() + " 回")
@@ -785,10 +1202,27 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         guiGraphics.renderTooltip(this.font, tooltip, itemstack.getTooltipImage(), itemstack, mouseX, mouseY);
     }
 
+    /** 売却モードの説明：1回の個数・もらえるもの・何回売れるか */
+    private void renderSellTooltip(GuiGraphics g, Player player, ShopData d, int mouseX, int mouseY) {
+        ItemStack stack = d.getItemStack();
+        int owned = ShopData.countItem(player, d.getBaseItem()), times = sellableTimes(player, d);
+        List<Component> lines = new ArrayList<>(this.getTooltipFromContainerItem(stack));
+        lines.add(Component.empty());
+        lines.add(Component.literal(d.getSellCount() + " 個売ると").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal("（所持 " + owned + "）").withStyle(ChatFormatting.GRAY)));
+        List<ShopCost> rewards = d.getBuybackRewards();
+        if (rewards.isEmpty()) lines.add(Component.literal(" 何ももらえません").withStyle(ChatFormatting.RED));
+        for (ShopCost reward : rewards) lines.add(Component.literal(" " + reward.getDescription()).withStyle(ChatFormatting.YELLOW));
+        lines.add(times > 0 ? Component.literal(times + " 回売れます").withStyle(ChatFormatting.GREEN)
+                : Component.literal("数が足りません").withStyle(ChatFormatting.RED));
+        lines.add(Component.literal("クリックで選択 / Shift+クリックで1回売る").withStyle(ChatFormatting.DARK_GRAY));
+        g.renderTooltip(this.font, lines, stack.getTooltipImage(), stack, mouseX, mouseY);
+    }
+
     /** 所持数/所持スコアの表示 */
-    private String haveText(Player player, ShopCost cost) {
+    private String haveText(Player player, ShopData shopData, ShopCost cost) {
         if (cost.getType() == ShopCost.Type.ITEM) {
-            return " (所持 " + ShopData.countItem(player, cost.getItem()) + ")";
+            return " (所持 " + shopData.countPayable(player, cost) + ")";
         }
         if (cost.getScoreHolder(player) == null) {
             return " (チーム未所属)";
@@ -801,7 +1235,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         // ショップ名は上の看板に出す（看板を出せないほど画面が低いときだけ、ここに出す）
         if (showSign()) return;
-        String name = font.plainSubstrByWidth(ClientShopData.getCurrentShopName(), imageWidth - 168 - this.titleLabelX - 4);
+        String name = font.plainSubstrByWidth(ClientShopData.getCurrentShopName(), imageWidth - 120 - this.titleLabelX - 4);
         guiGraphics.drawString(this.font, name, this.titleLabelX, this.titleLabelY, ClientShopData.getTheme().title, false);
     }
 
@@ -809,6 +1243,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && (clickTab(mouseX, mouseY) || clickOwn(mouseX, mouseY))) return true;
         // ボタン（ページ・購入・編集）
         for (GuiEventListener child : this.children()) {
             if (child.mouseClicked(mouseX, mouseY, button)) {
@@ -818,10 +1253,11 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         }
 
         this.setFocused(null);   // 検索欄の外をクリックしたら入力を終える
-        if (button == 0) {
+        if (button == 0 && clickSellList(mouseX, mouseY)) return true;
+        if (button == 0 && !ClientShopData.isSellMode()) {
             for (int i = 0; i < VISIBLE_SLOTS; i++) {
                 Slot slot = menu.slots.get(i);
-                if (isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) {
+                if (isHovering(slot.x, slot.y, CELL, CELL, mouseX, mouseY)) {
                     if (ClientShopData.getShopItemOnPage(i).isPresent()) {
                         int global = ClientShopData.toGlobalSlot(i);
                         if (Screen.hasShiftDown()) {
@@ -848,27 +1284,42 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (overTabs(mouseX, mouseY)) {
+            tabScroll -= (int) Math.signum(delta);
+            return true;
+        }
+        if (ClientShopData.isSellMode()) {
+            scrollSellList(sellScroll - (int) Math.signum(delta));
+            return true;
+        }
         // ホイールでページ切り替え
-        if (delta > 0) ClientShopData.setCurrentPage(ClientShopData.getCurrentPage() - 1);
-        else if (delta < 0) ClientShopData.setCurrentPage(ClientShopData.getCurrentPage() + 1);
+        if (delta > 0) ClientShopData.stepPage(-1);
+        else if (delta < 0) ClientShopData.stepPage(1);
         return true;
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        draggingThumb = false;
         return false;
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (draggingThumb) {
+            dragThumbTo(mouseY);
+            return true;
+        }
         return false;
     }
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        if (tabsShown != hasTabs()) rebuildWidgets();   // 開いている間にタブが増えた・なくなった
         updateButtonStates();
         this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
+        renderTabTooltip(guiGraphics, mouseX, mouseY);
     }
 }

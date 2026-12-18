@@ -30,7 +30,7 @@ import java.util.function.Predicate;
 /**
  * ショップ編集画面（OP用）
  *
- * 左上 : ショップの1ページ分のスロット（横12×縦6。クリックで編集対象を選択）
+ * 左上 : ショップの1ページ分のスロット（横8×縦4。クリックで編集対象を選択）
  * 左下 : 自分のインベントリ（クリックで選択中の欄にアイテムを設定）
  * 右   : 販売アイテム / 支払い条件 / コスト1〜4 の設定
  */
@@ -39,6 +39,7 @@ public class ShopEditorScreen extends Screen {
     private static final int W = 472;
     private static final int COLS = Main.SlotColumns;
     private static final int ROWS = Main.SlotRows;
+    private static final int CELL = Main.SlotPx;            // ショップのスロットの大きさ
     private static final int SLOTS = Main.SlotSize;        // 1ページのスロット数
     private static final int TOTAL = Main.TotalSlots;      // 全スロット数
     private static final int MAX_PAGES = Main.MaxPages;
@@ -47,7 +48,7 @@ public class ShopEditorScreen extends Screen {
     // 座標（パネル左上からの相対）
     private static final int GRID_X = 8, GRID_Y = 20;
     // 自分のインベントリはスロットの下に 横9×縦4（上3段 = 9〜35、最下段 = ホットバー0〜8）
-    private static final int INV_X = 8, INV_Y = GRID_Y + ROWS * 18 + 14;
+    private static final int INV_X = 8, INV_Y = GRID_Y + ROWS * CELL + 14;
     private static final int H = INV_Y + 108;
     private static final int PX = 232;
     private static final int SELL_Y = 32;
@@ -93,7 +94,13 @@ public class ShopEditorScreen extends Screen {
     // ===== widget =====
     private EditBox sellCountBox;
     private EditBox limitBox;
-    private EditBox stockBox, restockBox, buybackBox, categoryBox;
+    private EditBox stockBox, restockBox, buybackBox;
+    /** 売買の種類（購入のみ / 購入と売却 / 売却のみ） */
+    private ShopData.TradeMode editTrade = ShopData.TradeMode.BUY;
+    private Button tradeButton;
+    /** ページの名前（カテゴリ）。入力を終えたとき（Enter・ページ移動・保存・画面を閉じる）に送る */
+    private EditBox pageNameBox;
+    private CompoundTag pageNames = new CompoundTag();
     /** 店番のセリフ（このショップの設定。空の場面は既定のセリフ） */
     private CompoundTag keeperLines = new CompoundTag();
     private Button modeButton;
@@ -143,10 +150,40 @@ public class ShopEditorScreen extends Screen {
     }
 
     private void goToPage(int newPage) {
+        sendPageName();
         page = Math.max(0, Math.min(newPage, MAX_PAGES - 1));
+        if (pageNameBox != null) pageNameBox.setValue(pageNames.getString(String.valueOf(page)));
         loadSlot(page * SLOTS);
         pushStateToWidgets();
         status = Component.empty();
+    }
+
+    /** 今のページの名前が変わっていたらサーバーに送る */
+    private void sendPageName() {
+        if (pageNameBox == null) return;
+        String key = String.valueOf(page), name = pageNameBox.getValue().strip();
+        if (name.equals(pageNames.getString(key))) return;
+        pageNames.putString(key, name);
+        NetworkHandler.sendToServer(new com.ryouhei.VillageShop.net.ShopPackets.SetPageNamePacket(shopName, page, name));
+    }
+
+    /** 画面を閉じた・別の画面に変わった */
+    @Override
+    public void removed() {
+        sendPageName();
+        super.removed();
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (pageNameBox != null && pageNameBox.isFocused()
+                && (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+            sendPageName();
+            setFocused(null);
+            setStatus("ページの名前を保存しました", ChatFormatting.DARK_GREEN);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     private Button prevPageButton, nextPageButton, addPageButton;
@@ -169,6 +206,7 @@ public class ShopEditorScreen extends Screen {
         this.objectives = new ArrayList<>(objectives);
         this.theme = ShopTheme.byId(data.getString("theme"));
         this.keeperLines = data.getCompound("keeperLines").copy();
+        this.pageNames = data.getCompound("pageNames").copy();
         // スロット保存のあとの更新では NPC の情報は来ないので、来たときだけ書き換える
         if (data.contains("npcId")) {
             this.npcId = data.getInt("npcId");
@@ -204,6 +242,7 @@ public class ShopEditorScreen extends Screen {
             stockStr = "0";
             restockStr = "0";
             buybackStr = "0";
+            editTrade = ShopData.TradeMode.BUY;
             categoryStr = "";
             editHeroSale = false;
             editAll = true;
@@ -216,6 +255,7 @@ public class ShopEditorScreen extends Screen {
         stockStr = String.valueOf(d.getStock());
         restockStr = String.valueOf(d.getRestockMinutes());
         buybackStr = String.valueOf(d.getBuybackRate());
+        editTrade = d.getTradeMode();
         categoryStr = d.getCategory();
         editHeroSale = d.hasHeroSale();
         editAll = d.requiresAllCosts();
@@ -315,13 +355,25 @@ public class ShopEditorScreen extends Screen {
         buybackBox = numberBox(px + 44, top + EXTRA2_Y, 30, "0");
         buybackBox.setMaxLength(3);
         buybackBox.setResponder(s -> buybackStr = s);
-        buybackBox.setTooltip(Tooltip.create(Component.literal("プレイヤーがこの商品を売ったとき、価格の何%を返すか。0 か空欄で買い取りしません")));
-        categoryBox = new EditBox(font, px + 130, top + EXTRA2_Y, 70, 16, Component.literal("カテゴリ"));
-        categoryBox.setMaxLength(ShopData.MAX_CATEGORY_LENGTH);
-        categoryBox.setHint(Component.literal("なし").withStyle(ChatFormatting.DARK_GRAY));
-        categoryBox.setResponder(s -> categoryStr = s);
-        categoryBox.setTooltip(Tooltip.create(Component.literal("ショップ画面のカテゴリの絞り込みに使う名前（例: 武器・防具・食べ物）")));
-        addRenderableWidget(categoryBox);
+        buybackBox.setTooltip(Tooltip.create(Component.literal("プレイヤーがこの商品を売ったとき、価格の何%を返すか。「購入のみ」のときは使いません")));
+        tradeButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+                    editTrade = editTrade.next();
+                    if (editTrade == ShopData.TradeMode.BUY) buybackStr = "0";
+                    else if (parse(buybackStr, 0, 0, 100) == 0 || editTrade == ShopData.TradeMode.SELL) buybackStr = String.valueOf(editTrade.defaultRate());
+                    pushStateToWidgets();
+                })
+                .bounds(px + 82, top + EXTRA2_Y, 152, 16)
+                .tooltip(Tooltip.create(Component.literal("購入のみ: プレイヤーは買うだけ\n購入と売却: 買うことも、お店に売ることもできる\n売却のみ: プレイヤーはお店に売るだけ")))
+                .build());
+
+        // ページの名前（カテゴリ）
+        String typed = pageNameBox != null ? pageNameBox.getValue() : pageNames.getString(String.valueOf(page));
+        pageNameBox = new EditBox(font, left + GRID_X + COLS * CELL - 91, top + 5, 90, 12, Component.literal("ページの名前"));
+        pageNameBox.setMaxLength(com.ryouhei.VillageShop.Data.ShopData.ServerShopData.MAX_PAGE_NAME);
+        pageNameBox.setHint(Component.literal("ページの名前").withStyle(ChatFormatting.DARK_GRAY));
+        pageNameBox.setTooltip(Tooltip.create(Component.literal("このページのカテゴリ名（例: 武器・防具・食べ物）。ショップ画面の上のタブから、このページに飛べるようになります")));
+        pageNameBox.setValue(typed);
+        addRenderableWidget(pageNameBox);
 
         // ショップ画面の見た目（押すたびに次のテーマへ）
         themeButton = addRenderableWidget(Button.builder(Component.empty(), b ->
@@ -369,7 +421,8 @@ public class ShopEditorScreen extends Screen {
         stockBox.setValue(stockStr);
         restockBox.setValue(restockStr);
         buybackBox.setValue(buybackStr);
-        categoryBox.setValue(categoryStr);
+        buybackBox.setEditable(editTrade != ShopData.TradeMode.BUY);
+        tradeButton.setMessage(Component.literal("売買: " + editTrade.label + " ▶"));
         heroSaleButton.setMessage(Component.literal(editHeroSale ? "英雄割 ON" : "英雄割 OFF"));
         for (int i = 0; i < COSTS; i++) {
             itemCountBoxes[i].setValue(itemCountStrs[i]);
@@ -467,8 +520,9 @@ public class ShopEditorScreen extends Screen {
         int limit = parse(limitStr, 0, 0, ShopData.MAX_LIMIT);
         int stock = parse(stockStr, 0, 0, ShopData.MAX_STOCK);
         int restock = parse(restockStr, 0, 0, ShopData.MAX_RESTOCK_MINUTES);
-        int buyback = parse(buybackStr, 0, 0, 100);
-        ShopData data = new ShopData(editSell, sellCount, costs, editAll, selectedSlot, limit, stock, restock, buyback, categoryStr, editHeroSale)
+        sendPageName();
+        int buyback = editTrade == ShopData.TradeMode.BUY ? 0 : parse(buybackStr, editTrade.defaultRate(), 1, 100);
+        ShopData data = new ShopData(editSell, sellCount, costs, editAll, selectedSlot, limit, stock, restock, buyback, categoryStr, editHeroSale, editTrade == ShopData.TradeMode.SELL)
                 .keepUnknown(entries[selectedSlot]);   // 新しい版の設定を消さない
         NetworkHandler.sendToServer(new SaveShopSlotPacket(shopName, selectedSlot, data.toNbt()));
         setStatus("スロット " + selectedSlot + " を保存しました", ChatFormatting.DARK_GREEN);
@@ -488,9 +542,9 @@ public class ShopEditorScreen extends Screen {
     /** グリッド上のスロット（ページ内の位置）。なければ -1 */
     private int gridSlotAt(double mx, double my) {
         for (int i = 0; i < SLOTS; i++) {
-            int x = left + GRID_X + (i % COLS) * 18;
-            int y = top + GRID_Y + (i / COLS) * 18;
-            if (EditorWidgets.inside(mx, my, x, y, 18, 18)) return i;
+            int x = left + GRID_X + (i % COLS) * CELL;
+            int y = top + GRID_Y + (i / COLS) * CELL;
+            if (EditorWidgets.inside(mx, my, x, y, CELL, CELL)) return i;
         }
         return -1;
     }
@@ -529,9 +583,9 @@ public class ShopEditorScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         // ショップスロット
         for (int i = 0; i < SLOTS; i++) {
-            int x = left + GRID_X + (i % COLS) * 18;
-            int y = top + GRID_Y + (i / COLS) * 18;
-            if (EditorWidgets.inside(mx, my, x, y, 18, 18)) {
+            int x = left + GRID_X + (i % COLS) * CELL;
+            int y = top + GRID_Y + (i / COLS) * CELL;
+            if (EditorWidgets.inside(mx, my, x, y, CELL, CELL)) {
                 loadSlot(page * SLOTS + i);
                 pushStateToWidgets();
                 status = Component.empty();
@@ -620,26 +674,31 @@ public class ShopEditorScreen extends Screen {
         renderBackground(g);
         EditorWidgets.drawPanel(g, left, top, W, H);
 
-        g.drawString(font, "ショップ編集: " + shopName + "  (" + (page + 1) + "ページ目)", left + 8, top + 7, 0x404040, false);
+        g.drawString(font, font.plainSubstrByWidth("編集: " + shopName, COLS * CELL - 96), left + 8, top + 7, 0x404040, false);
 
         // ---- ショップスロット ----
         for (int i = 0; i < SLOTS; i++) {
-            int x = left + GRID_X + (i % COLS) * 18;
-            int y = top + GRID_Y + (i / COLS) * 18;
-            EditorWidgets.drawSlot(g, x, y);
+            int x = left + GRID_X + (i % COLS) * CELL;
+            int y = top + GRID_Y + (i / COLS) * CELL;
+            EditorWidgets.drawSlot(g, x, y, CELL);
             ShopData e = entries[page * SLOTS + i];
             if (e != null) {
                 ItemStack s = e.getItemStack();
-                g.renderItem(s, x + 1, y + 1);
-                g.renderItemDecorations(font, s, x + 1, y + 1,
+                g.pose().pushPose();
+                g.pose().translate(x + CELL / 2f, y + CELL / 2f, 0);
+                g.pose().scale(1.5f, 1.5f, 1f);
+                g.pose().translate(-8, -8, 0);
+                g.renderItem(s, 0, 0);
+                g.renderItemDecorations(font, s, 0, 0,
                         e.getSellCount() > 1 ? String.valueOf(e.getSellCount()) : null);
+                g.pose().popPose();
             }
         }
         if (selectedSlot / SLOTS == page) {
             int local = selectedSlot % SLOTS;
-            int selX = left + GRID_X + (local % COLS) * 18;
-            int selY = top + GRID_Y + (local / COLS) * 18;
-            EditorWidgets.drawHighlight(g, selX, selY, 0xFFFFFF00);
+            int selX = left + GRID_X + (local % COLS) * CELL;
+            int selY = top + GRID_Y + (local / COLS) * CELL;
+            EditorWidgets.drawHighlight(g, selX, selY, CELL, 0xFFFFFF00);
         }
 
         // ---- インベントリ ----
@@ -681,7 +740,6 @@ public class ShopEditorScreen extends Screen {
         g.drawString(font, "在庫", px, top + EXTRA_Y + 4, 0x404040, false);
         g.drawString(font, "補充(分)", px + 124 - font.width("補充(分)"), top + EXTRA_Y + 4, 0x404040, false);
         g.drawString(font, "買取(%)", px, top + EXTRA2_Y + 4, 0x404040, false);
-        g.drawString(font, "カテゴリ", px + 126 - font.width("カテゴリ"), top + EXTRA2_Y + 4, 0x404040, false);
 
         super.render(g, mouseX, mouseY, partialTick);
 
@@ -693,7 +751,7 @@ public class ShopEditorScreen extends Screen {
             g.pose().popPose();
             int local = gridSlotAt(mouseX, mouseY);
             if (local >= 0) {
-                EditorWidgets.drawHighlight(g, left + GRID_X + (local % COLS) * 18, top + GRID_Y + (local / COLS) * 18, 0xFF40C0FF);
+                EditorWidgets.drawHighlight(g, left + GRID_X + (local % COLS) * CELL, top + GRID_Y + (local / COLS) * CELL, CELL, 0xFF40C0FF);
             }
             return;
         }
@@ -709,9 +767,9 @@ public class ShopEditorScreen extends Screen {
     private void renderHoverTooltip(GuiGraphics g, int mx, int my) {
         // ショップスロット
         for (int i = 0; i < SLOTS; i++) {
-            int x = left + GRID_X + (i % COLS) * 18;
-            int y = top + GRID_Y + (i / COLS) * 18;
-            if (EditorWidgets.inside(mx, my, x, y, 18, 18) && entries[page * SLOTS + i] != null) {
+            int x = left + GRID_X + (i % COLS) * CELL;
+            int y = top + GRID_Y + (i / COLS) * CELL;
+            if (EditorWidgets.inside(mx, my, x, y, CELL, CELL) && entries[page * SLOTS + i] != null) {
                 ShopData d = entries[page * SLOTS + i];
                 List<Component> lines = new ArrayList<>();
                 lines.add(d.getBaseItem().getHoverName().copy().append(" × " + d.getSellCount()));
@@ -723,7 +781,7 @@ public class ShopEditorScreen extends Screen {
                 if (d.hasLimit()) lines.add(Component.literal("購入上限: 1人 " + d.getLimit() + " 回").withStyle(ChatFormatting.AQUA));
                 if (d.hasStock()) lines.add(Component.literal("在庫: " + d.getStock() + " 回"
                         + (d.getRestockMinutes() > 0 ? "（" + d.getRestockMinutes() + "分ごとに補充）" : "")).withStyle(ChatFormatting.AQUA));
-                if (d.canBuyBack()) lines.add(Component.literal("買い取り: " + d.getBuybackRate() + "%").withStyle(ChatFormatting.GREEN));
+                if (d.canBuyBack()) lines.add(Component.literal(d.getTradeMode().label + "（買い取り " + d.getBuybackRate() + "%）").withStyle(ChatFormatting.GREEN));
                 if (!d.getCategory().isEmpty()) lines.add(Component.literal("カテゴリ: " + d.getCategory()).withStyle(ChatFormatting.GRAY));
                 if (d.hasHeroSale()) lines.add(Component.literal("村の英雄の割引あり").withStyle(ChatFormatting.LIGHT_PURPLE));
                 g.renderComponentTooltip(font, lines, mx, my);

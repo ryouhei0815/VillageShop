@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * slot は 0〜431（ページ番号*72 + ページ内の位置。1ページ目=0〜71、2ページ目=72〜143 ...。1ページは横12×縦6）
+ * slot は 0〜447（ページ番号*32 + ページ内の位置。1ページ目=0〜31、2ページ目=32〜63 ...。1ページは横8×縦4）
  * /villageShop bind <targets> <shopName>                       … エンティティに shopName タグを付ける
  * /villageShop unbind <targets>                                … shopName タグを外す
  * /villageShop open <targets>                                  … お店を開ける（NPCごと）
@@ -61,6 +61,8 @@ import java.util.Optional;
  * /villageShop setting <shop> stock <slot> <count> [minutes]     … 全員共通の在庫（0 = 無制限）と補充の間隔（分）
  * /villageShop setting <shop> restock <slot>                    … 在庫を今すぐ満タンにする
  * /villageShop setting <shop> buyback <slot> <percent>          … 買い取り率（0 = 買い取らない）
+ * /villageShop setting <shop> trade <slot> buy|both|sell       … 売買の種類（購入のみ / 購入と売却 / 売却のみ）
+ * /villageShop setting <shop> page <page> [name]               … ページ（1から）の名前 = カテゴリ（省略で外す）
  * /villageShop setting <shop> category <slot> [name]            … カテゴリ（省略で外す）
  * /villageShop setting <shop> swap <slotA> <slotB>              … 2つのスロットを入れ替える
  * /villageShop setting <shop> herosale <slot> <true|false>      … 村の英雄の効果で値引き（レベル1ごとに5%）
@@ -324,7 +326,7 @@ public class ShopSetting {
                                                                     "  在庫: " + (d.hasStock() ? "残り " + sh.getStockLeft(slot) + " / " + d.getStock() + " 回"
                                                                             + (d.getRestockMinutes() > 0 ? "（" + d.getRestockMinutes() + "分ごとに補充）" : "") : "無制限")), false);
                                                             ctx.getSource().sendSuccess(() -> Component.literal(
-                                                                    "  買い取り: " + (d.canBuyBack() ? d.getBuybackRate() + "%" : "しない")
+                                                                    "  売買: " + d.getTradeMode().label + "  買い取り: " + (d.canBuyBack() ? d.getBuybackRate() + "%" : "しない")
                                                                             + "  カテゴリ: " + (d.getCategory().isEmpty() ? "なし" : d.getCategory())), false);
                                                             List<ShopCost> costs = d.getCosts();
                                                             for (int i = 0; i < costs.size(); i++) {
@@ -457,6 +459,16 @@ public class ShopSetting {
                                                                     ctx.getSource().sendSuccess(() -> Component.literal("スロット " + a + " と " + b + " を入れ替えました"), true);
                                                                     return 1;
                                                                 }))))
+                                        .then(Commands.literal("trade")
+                                                .then(slotArg()
+                                                        .then(Commands.literal("buy").executes(ctx -> setTrade(ctx, ShopData.TradeMode.BUY)))
+                                                        .then(Commands.literal("both").executes(ctx -> setTrade(ctx, ShopData.TradeMode.BOTH)))
+                                                        .then(Commands.literal("sell").executes(ctx -> setTrade(ctx, ShopData.TradeMode.SELL)))))
+                                        .then(Commands.literal("page")
+                                                .then(Commands.argument("page", IntegerArgumentType.integer(1, Main.MaxPages))
+                                                        .executes(ctx -> setPageName(ctx, ""))
+                                                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                                .executes(ctx -> setPageName(ctx, StringArgumentType.getString(ctx, "name"))))))
                                         .then(Commands.literal("herosale")
                                                 .then(slotArg()
                                                         .then(Commands.argument("enabled", BoolArgumentType.bool())
@@ -714,6 +726,32 @@ public class ShopSetting {
         ctx.getSource().sendSuccess(() -> Component.literal(count > 0
                 ? "スロット " + slot + " の在庫を " + count + " 回にしました" + (minutes > 0 ? "（" + minutes + "分ごとに補充）" : "（自動では補充しません）")
                 : "スロット " + slot + " の在庫をなし（無制限）にしました"), true);
+        return 1;
+    }
+
+    private static int setTrade(CommandContext<CommandSourceStack> ctx, ShopData.TradeMode mode) {
+        int slot = IntegerArgumentType.getInteger(ctx, "slot");
+        ServerShopData shop = shop(ctx);
+        Optional<ShopData> current = shop.getShopItem(slot);
+        if (current.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("スロット " + slot + " は空です"));
+            return 0;
+        }
+        ShopData updated = current.get().withTradeMode(mode);
+        shop.setShopItem(slot, updated);
+        shop.syncToAllPlayers();
+        ctx.getSource().sendSuccess(() -> Component.literal("スロット " + slot + " を「" + mode.label + "」にしました"
+                + (updated.canBuyBack() ? "（買い取り " + updated.getBuybackRate() + "%）" : "")), true);
+        return 1;
+    }
+
+    private static int setPageName(CommandContext<CommandSourceStack> ctx, String name) {
+        int page = IntegerArgumentType.getInteger(ctx, "page");
+        ServerShopData shop = shop(ctx);
+        shop.setPageName(page - 1, name);
+        shop.syncToAllPlayers();
+        String now = shop.getPageName(page - 1);
+        ctx.getSource().sendSuccess(() -> Component.literal(page + "ページ目の名前を" + (now.isEmpty() ? "外しました" : "「" + now + "」にしました")), true);
         return 1;
     }
 

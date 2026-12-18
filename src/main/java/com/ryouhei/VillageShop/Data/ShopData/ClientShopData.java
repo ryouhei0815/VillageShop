@@ -26,12 +26,16 @@ public class ClientShopData {
     private static ShopTheme theme = ShopTheme.DEFAULT;
     /** 全員共通の在庫（スロット番号 → {left, restockIn}） */
     private static CompoundTag stock = new CompoundTag();
+    /** ページの名前（カテゴリ） */
+    private static CompoundTag pageNames = new CompoundTag();
     /** 店番のセリフ（場面 → セリフの一覧） */
     private static CompoundTag keeperLines = new CompoundTag();
     /** 検索・カテゴリで絞り込んでいるとき、表示する商品の全体スロット番号（null = 絞り込みなし） */
     private static List<Integer> filtered = null;
     private static String filterQuery = "";
     private static String filterCategory = "";
+    /** 売却モード（お店が買い取る商品だけを並べて、売る画面） */
+    private static boolean sellMode = false;
     /** ショップを開くときにクリックした NPC のエンティティ id（-1 = なし。コマンドで開いたときなど） */
     private static int npcId = -1;
 
@@ -51,6 +55,7 @@ public class ClientShopData {
         theme = ShopTheme.byId(data.getString("theme"));
         stock = data.getCompound("stock").copy();
         keeperLines = data.getCompound("keeperLines").copy();
+        pageNames = data.getCompound("pageNames").copy();
 
         currentShopName = data.contains("shopName") ?
                 data.getString("shopName") : "unknown_shop";
@@ -122,19 +127,84 @@ public class ClientShopData {
         return filterCategory;
     }
 
+    // ===== 売却モード =====
+
+    public static boolean isSellMode() {
+        return sellMode;
+    }
+
+    /** 売却モードに入る・出る。検索と絞り込みは消える */
+    public static void setSellMode(boolean on) {
+        sellMode = on;
+        setFilter("", "");
+        if (!on && isSellOnlyPage(currentPage)) stepPage(1);
+    }
+
+    /** お店が買い取る商品があるか（「売却」のタブを出すか） */
+    public static boolean hasSellable() {
+        for (ShopData d : currentShopItems) if (d != null && d.canBuyBack()) return true;
+        return false;
+    }
+
+    /** ショップを開いたとき：買える商品が1つもなく、売れる商品だけなら売却モードで始める */
+    public static void resetMode() {
+        boolean buyable = false;
+        for (ShopData d : currentShopItems) buyable |= d != null && d.canBuy();
+        setSellMode(!buyable && hasSellable());
+    }
+
+    /** 持ち物のアイテムを買い取ってくれる商品（なければ空） */
+    public static Optional<ShopData> findSellable(net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty()) return Optional.empty();
+        for (ShopData d : currentShopItems) {
+            if (d != null && d.canBuyBack() && net.minecraft.world.item.ItemStack.isSameItemSameTags(d.getBaseItem(), stack)) return Optional.of(d);
+        }
+        return Optional.empty();
+    }
+
+    /** 売却モードの一覧に並べる商品のスロット番号（検索で絞り込んだあと） */
+    public static List<Integer> getSellList() {
+        return sellMode && filtered != null ? filtered : List.of();
+    }
+
+    /** 「売却のみ」の商品しかないページか（ふだんの画面では出さない） */
+    public static boolean isSellOnlyPage(int page) {
+        boolean any = false;
+        for (int i = page * pageSize; i < Math.min(totalSlots, (page + 1) * pageSize); i++) {
+            if (currentShopItems[i] == null) continue;
+            if (currentShopItems[i].canBuy()) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    /** 前後のページの番号（なければ -1）。ふだんの画面では「売却のみ」のページを飛ばす */
+    public static int neighborPage(int dir) {
+        for (int p = currentPage + dir; p >= 0 && p < getPageCount(); p += dir) {
+            if (filtered != null || !isSellOnlyPage(p)) return p;
+        }
+        return -1;
+    }
+
+    public static void stepPage(int dir) {
+        int p = neighborPage(dir);
+        if (p >= 0) setCurrentPage(p);
+    }
+
     public static boolean isFiltering() {
         return filtered != null;
     }
 
     private static void rebuildFilter() {
-        if (filterQuery.isEmpty() && filterCategory.isEmpty()) {
+        if (sellMode && !hasSellable()) sellMode = false;   // 開いている間に買い取りがなくなった
+        if (!sellMode && filterQuery.isEmpty() && filterCategory.isEmpty()) {
             filtered = null;
             return;
         }
         List<Integer> list = new ArrayList<>();
         for (int i = 0; i < totalSlots; i++) {
             ShopData d = currentShopItems[i];
-            if (d == null) continue;
+            if (d == null || !(sellMode ? d.canBuyBack() : d.canBuy())) continue;
             if (!filterCategory.isEmpty() && !filterCategory.equals(d.getCategory())) continue;
             if (!filterQuery.isEmpty()
                     && !d.getBaseItem().getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(filterQuery)) continue;
@@ -147,7 +217,7 @@ public class ClientShopData {
     public static List<String> getCategories() {
         java.util.TreeSet<String> set = new java.util.TreeSet<>();
         for (ShopData d : currentShopItems) {
-            if (d != null && !d.getCategory().isEmpty()) set.add(d.getCategory());
+            if (d != null && d.canBuy() && !d.getCategory().isEmpty()) set.add(d.getCategory());
         }
         return new ArrayList<>(set);
     }
@@ -166,6 +236,16 @@ public class ClientShopData {
     /** 商品が入っている最後のページまでのページ数（最低1）。絞り込み中は見つかった商品の数から */
     public static int getPageCount() {
         if (filtered != null) return Math.max(1, (filtered.size() + pageSize - 1) / pageSize);
+        return getAllPageCount();
+    }
+
+    /** ページの名前（カテゴリ）。付いていなければ空文字 */
+    public static String getPageName(int page) {
+        return pageNames.getString(String.valueOf(page));
+    }
+
+    /** 絞り込みに関係ない、ショップ全体のページ数（最低1） */
+    public static int getAllPageCount() {
         int last = -1;
         for (int i = 0; i < totalSlots; i++) {
             if (currentShopItems[i] != null) last = i;
@@ -216,7 +296,7 @@ public class ClientShopData {
 
     /** 現在のページ内の位置で取得 */
     public static Optional<ShopData> getShopItemOnPage(int pageIndex) {
-        return getShopItemAtSlot(toGlobalSlot(pageIndex));
+        return getShopItemAtSlot(toGlobalSlot(pageIndex)).filter(d -> sellMode ? d.canBuyBack() : d.canBuy());
     }
 
     public static int getShopItemCount() {
@@ -236,10 +316,12 @@ public class ClientShopData {
     }
 
     public static void clear() {
+        sellMode = false;
         filtered = null;
         filterQuery = "";
         filterCategory = "";
         stock = new CompoundTag();
+        pageNames = new CompoundTag();
         keeperLines = new CompoundTag();
         currentShopItems = new ShopData[totalSlots];
         rawData = new CompoundTag();

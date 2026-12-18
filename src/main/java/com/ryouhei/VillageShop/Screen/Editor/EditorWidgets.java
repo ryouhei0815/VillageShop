@@ -25,6 +25,18 @@ public final class EditorWidgets {
         g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF8B8B8B);
     }
 
+    /** 好きな大きさのスロット枠 */
+    public static void drawSlot(GuiGraphics g, int x, int y, int size) {
+        g.fill(x, y, x + size, y + size, 0xFF373737);
+        g.fill(x + 1, y + 1, x + size, y + size, 0xFFFFFFFF);
+        g.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0xFF8B8B8B);
+    }
+
+    public static void drawHighlight(GuiGraphics g, int x, int y, int size, int color) {
+        g.renderOutline(x - 1, y - 1, size + 2, size + 2, color);
+        g.renderOutline(x, y, size, size, color);
+    }
+
     public static void drawHighlight(GuiGraphics g, int x, int y, int color) {
         g.renderOutline(x - 1, y - 1, 20, 20, color);
         g.renderOutline(x, y, 18, 18, color);

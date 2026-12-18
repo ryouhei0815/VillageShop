@@ -253,7 +253,8 @@ public class ShopStallBlock extends HorizontalDirectionalBlock implements Entity
         if (e == null) return;
         Direction front = state.getValue(FACING);
         double[] spot = npcSpot(master, state);
-        e.teleportTo(spot[0] + front.getStepX() * 1.3, spot[1], spot[2] + front.getStepZ() * 1.3);
+        // カウンターと前の柱をこえて、屋台の外に出す
+        e.teleportTo(spot[0] + front.getStepX() * 2.2, spot[1], spot[2] + front.getStepZ() * 2.2);
         if (e instanceof Mob mob) {
             mob.setNoAi(mob.getPersistentData().getBoolean("stallPrevNoAi"));
             mob.getPersistentData().remove("stallPrevNoAi");

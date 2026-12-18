@@ -20,6 +20,7 @@ public class ClientPacketHandler {
         ClientShopData.setFilter("", "");
         ClientShopData.setShopData(data);
         ClientShopData.setCurrentPage(0);
+        ClientShopData.resetMode();
         ClientShopData.setNpcId(data.contains("npcId") ? data.getInt("npcId") : -1);
         // NPC にセリフがあれば、先にセリフ画面（最後まで進むとショップが開く）
         String greeting = data.getString("greeting");

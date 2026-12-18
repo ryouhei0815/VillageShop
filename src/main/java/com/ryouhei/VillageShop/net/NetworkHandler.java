@@ -20,7 +20,7 @@ public class NetworkHandler {
      * なお、新しいブロック・アイテムを足した版には、それを知らない古いクライアントは Forge の決まりで入れない。
      */
     private static final int PROTOCOL_MAJOR = 3;
-    private static final int PROTOCOL_MINOR = 0;
+    private static final int PROTOCOL_MINOR = 1;
     private static final String PROTOCOL = PROTOCOL_MAJOR + "." + PROTOCOL_MINOR;
 
     /** 相手の版とつながるか（メジャーが同じか）。MOD が入っていない相手は不可 */
@@ -125,7 +125,12 @@ public class NetworkHandler {
                 .consumerMainThread(OpenShopEditorPacket::handle)
                 .add();
 
-        // 新しいパケットはここに足す（上の順番は変えない）
+        // ここから下は 3.1 で追加。新しいパケットはこの後ろに足す（上の順番は変えない）
+        INSTANCE.messageBuilder(SetPageNamePacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(SetPageNamePacket::new)
+                .encoder(SetPageNamePacket::toBytes)
+                .consumerMainThread(SetPageNamePacket::handle)
+                .add();
 
         Main.LOGGER.info("Registered {} network packets", packetID);
     }

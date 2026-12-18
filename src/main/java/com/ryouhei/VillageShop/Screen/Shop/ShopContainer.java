@@ -29,7 +29,7 @@ public class ShopContainer extends AbstractContainerMenu {
         for(int i = 0; i < size; ++i) {
             int row = i / Main.SlotColumns;
             int column = i % Main.SlotColumns;
-            this.addSlot(new ShopSlot(inventory, i, 8 + column * 18, 18 + row * 18));
+            this.addSlot(new ShopSlot(inventory, i, 8 + column * Main.SlotPx, 18 + row * Main.SlotPx));
         }
 
         // プレイヤーのインベントリはショップ画面に表示しない
