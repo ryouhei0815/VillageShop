@@ -14,6 +14,12 @@ public class ShopSlot extends Slot {
         super(container, slot, x, y);
     }
 
+    /** 商品は ShopScreen が自分で描く。標準のスロット描画（元の大きさの商品とホバーの白い四角）は重なるので止める */
+    @Override
+    public boolean isActive() {
+        return false;
+    }
+
     @Override
     public boolean mayPickup(Player player) {
         return false;

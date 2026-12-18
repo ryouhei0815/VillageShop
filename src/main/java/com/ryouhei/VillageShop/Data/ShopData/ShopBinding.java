@@ -14,6 +14,11 @@ import net.minecraft.world.entity.Entity;
 public final class ShopBinding {
     public static final String TAG = "shopName";
     public static final String GREETING_TAG = "shopGreeting";
+    /** 閉店中か（NPCごと）と、閉店中に右クリックされたときのメッセージ */
+    public static final String CLOSED_TAG = "shopClosed";
+    public static final String CLOSED_MESSAGE_TAG = "shopClosedMessage";
+    public static final String DEFAULT_CLOSED_MESSAGE = "ただいま準備中です。また来てね！";
+
     /** セリフの最大文字数 */
     public static final int MAX_GREETING = 1000;
 
@@ -39,6 +44,27 @@ public final class ShopBinding {
         } else {
             entity.getPersistentData().putString(GREETING_TAG,
                     greeting.length() > MAX_GREETING ? greeting.substring(0, MAX_GREETING) : greeting);
+        }
+    }
+
+    public static boolean isClosed(Entity entity) {
+        return entity.getPersistentData().getBoolean(CLOSED_TAG);
+    }
+
+    public static String getClosedMessage(Entity entity) {
+        String msg = entity.getPersistentData().getString(CLOSED_MESSAGE_TAG);
+        return msg.isEmpty() ? DEFAULT_CLOSED_MESSAGE : msg;
+    }
+
+    /** 開店（closed = false）・閉店。message が空なら既定のメッセージ */
+    public static void setClosed(Entity entity, boolean closed, String message) {
+        if (closed) {
+            entity.getPersistentData().putBoolean(CLOSED_TAG, true);
+            if (message == null || message.isBlank()) entity.getPersistentData().remove(CLOSED_MESSAGE_TAG);
+            else entity.getPersistentData().putString(CLOSED_MESSAGE_TAG, message.strip());
+        } else {
+            entity.getPersistentData().remove(CLOSED_TAG);
+            entity.getPersistentData().remove(CLOSED_MESSAGE_TAG);
         }
     }
 

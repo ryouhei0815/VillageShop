@@ -1,5 +1,7 @@
 package com.ryouhei.VillageShop.Data.ShopData;
 
+import com.ryouhei.VillageShop.net.NetworkHandler;
+import com.ryouhei.VillageShop.net.ShopPackets.PurchaseResultPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
@@ -46,7 +48,9 @@ public class ShopTransaction {
             player.sendSystemMessage(Component.literal("無効なアイテムです").withStyle(ChatFormatting.RED));
             return;
         }
-        ShopData shopData = shopDataOpt.get();
+        // 村の英雄のセール対象なら、そのプレイヤーの値引き後の価格で取引する
+        ShopData shopData = shopDataOpt.get().forPlayer(player);
+        int discount = shopDataOpt.get().discountPercent(player);
 
         boolean buyMax = times == BUY_MAX;
         int requested = buyMax ? MAX_TIMES : Math.max(1, Math.min(times, MAX_TIMES));
@@ -55,11 +59,23 @@ public class ShopTransaction {
         int remaining = shopData.getRemaining(shop.getPurchased(player.getUUID(), slotIndex));
         if (remaining <= 0) {
             player.sendSystemMessage(Component.literal("この商品は購入上限（" + shopData.getLimit() + "回）に達しています").withStyle(ChatFormatting.RED));
+            fail(player);
             shop.syncToPlayer(player);
             return;
         }
-        int limit = Math.min(requested, remaining);
-        boolean cappedByLimit = limit < requested;
+        // 全員共通の在庫
+        int stockLeft = shop.getStockLeft(slotIndex);
+        if (stockLeft <= 0) {
+            long ms = shop.getMillisToRestock(slotIndex);
+            player.sendSystemMessage(Component.literal("この商品は売り切れです"
+                    + (ms >= 0 ? "（次の補充まで " + formatDuration(ms) + "）" : "")).withStyle(ChatFormatting.RED));
+            fail(player);
+            shop.syncToPlayer(player);
+            return;
+        }
+        int limit = Math.min(requested, Math.min(remaining, stockLeft));
+        boolean cappedByLimit = remaining < requested && remaining <= stockLeft;
+        boolean cappedByStock = stockLeft < requested && stockLeft < remaining;
         ScoreProvider scores = ScoreProvider.server();
 
         int bought = 0;
@@ -80,6 +96,7 @@ public class ShopTransaction {
         }
 
         shop.addPurchased(player.getUUID(), slotIndex, shopData.hasLimit() ? bought : 0);
+        shop.useStock(slotIndex, bought);
 
         if (bought == 0) {
             if (inventoryFull) {
@@ -87,18 +104,25 @@ public class ShopTransaction {
             } else {
                 sendNotEnough(player, shopData);
             }
+            fail(player);
+            shop.syncToPlayer(player);
             return;
         }
 
-        Holder<SoundEvent> holder = Holder.direct(SoundEvents.EXPERIENCE_ORB_PICKUP);
-        player.connection.send(new ClientboundSoundPacket(holder, SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), 0.6f, 1, 1));
+        playSound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1f);
+        NetworkHandler.sendToPlayer(new PurchaseResultPacket(true), player);
 
         String itemName = shopData.getBaseItem().getHoverName().getString();
         int total = bought * shopData.getSellCount();
+        ShopLog.add(player, shopName, "購入", slotIndex, itemName + "×" + total, bought + "回 " + shopData.getCurrencyInfo());
         player.sendSystemMessage(Component.literal("購入完了: " + itemName + " × " + total
-                + (bought > 1 ? " (" + bought + "回)" : "")).withStyle(ChatFormatting.GREEN));
+                + (bought > 1 ? " (" + bought + "回)" : "")
+                + (discount > 0 ? "（村の英雄の割引 " + discount + "%）" : "")).withStyle(ChatFormatting.GREEN));
 
-        if (cappedByLimit && bought == limit) {
+        if (cappedByStock && bought == limit) {
+            player.sendSystemMessage(Component.literal("在庫がなくなったため " + bought + " 回で終了しました")
+                    .withStyle(ChatFormatting.YELLOW));
+        } else if (cappedByLimit && bought == limit) {
             player.sendSystemMessage(Component.literal("購入上限（" + shopData.getLimit() + "回）に達したため " + bought + " 回で終了しました")
                     .withStyle(ChatFormatting.YELLOW));
         } else if (!buyMax && bought < limit) {
@@ -109,8 +133,84 @@ public class ShopTransaction {
                     .withStyle(ChatFormatting.YELLOW));
         }
 
-        // スコア・購入回数の表示を更新するため再同期
+        // スコア・購入回数の表示を更新するため再同期（全員共通の在庫が減ったときは、開いている全員に）
+        if (shopData.hasStock()) shop.syncToAllPlayers();
+        else shop.syncToPlayer(player);
+    }
+
+    // ===== 買い取り =====
+
+    /**
+     * 買い取り：販売アイテム（販売数ぶん）を times 回売って、コスト × 買い取り率 を受け取る。
+     * times が BUY_MAX なら持っている分だけ売る。
+     */
+    public static void sell(ServerPlayer player, String shopName, int slotIndex, int times) {
+        Optional<ServerShopData> shopOpt = ShopDataManager.getInstance().getShop(shopName);
+        if (shopOpt.isEmpty()) return;
+        ServerShopData shop = shopOpt.get();
+        Optional<ShopData> dataOpt = shop.getShopItem(slotIndex);
+        if (dataOpt.isEmpty() || !dataOpt.get().canBuyBack()) {
+            player.sendSystemMessage(Component.literal("この商品は買い取りしていません").withStyle(ChatFormatting.RED));
+            fail(player);
+            return;
+        }
+        ShopData data = dataOpt.get();
+        List<ShopCost> rewards = data.getBuybackRewards();
+        ItemStack base = data.getBaseItem();
+        int per = data.getSellCount();
+        int possible = ShopData.countItem(player, base) / per;
+        int count = times == BUY_MAX ? possible : Math.min(possible, Math.max(1, Math.min(times, MAX_TIMES)));
+        if (count <= 0) {
+            player.sendSystemMessage(Component.literal(base.getHoverName().getString() + " を " + per + " 個持っていません").withStyle(ChatFormatting.RED));
+            fail(player);
+            return;
+        }
+
+        consumeItem(player, base, per * count);
+        StringBuilder got = new StringBuilder();
+        for (ShopCost reward : rewards) {
+            int amount = reward.getAmount() * count;
+            switch (reward.getType()) {
+                case ITEM -> giveItem(player, reward.getItem(), amount);
+                case SCORE_PLAYER, SCORE_TEAM -> {
+                    String holder = reward.getScoreHolder(player);
+                    Objective objective = player.getScoreboard().getObjective(reward.getObjective());
+                    if (holder == null || objective == null) continue;
+                    Score score = player.getScoreboard().getOrCreatePlayerScore(holder, objective);
+                    score.setScore(score.getScore() + amount);
+                }
+            }
+            if (got.length() > 0) got.append(" + ");
+            got.append(reward.withAmount(amount).getDescription());
+        }
+
+        playSound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.3f);
+        NetworkHandler.sendToPlayer(new PurchaseResultPacket(true), player);
+        String itemName = base.getHoverName().getString();
+        String gotText = got.length() == 0 ? "なし" : got.toString();
+        player.sendSystemMessage(Component.literal("買い取り: " + itemName + " × " + (per * count) + " → " + gotText).withStyle(ChatFormatting.GREEN));
+        ShopLog.add(player, shopName, "売却", slotIndex, itemName + "×" + (per * count), gotText);
         shop.syncToPlayer(player);
+    }
+
+    /** 失敗したとき：断りの音を鳴らして、クライアントに伝える（店番が首を振る） */
+    private static void fail(ServerPlayer player) {
+        playSound(player, SoundEvents.VILLAGER_NO, 0.5f, 1f);
+        NetworkHandler.sendToPlayer(new PurchaseResultPacket(false), player);
+    }
+
+    private static void playSound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+        Holder<SoundEvent> holder = Holder.direct(sound);
+        player.connection.send(new ClientboundSoundPacket(holder, SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), volume, pitch, 1));
+    }
+
+    /** 「3分20秒」のような表示 */
+    public static String formatDuration(long ms) {
+        long sec = Math.max(0, (ms + 999) / 1000);
+        long h = sec / 3600, m = sec % 3600 / 60, s = sec % 60;
+        if (h > 0) return h + "時間" + m + "分";
+        if (m > 0) return m + "分" + s + "秒";
+        return s + "秒";
     }
 
     private static void sendNotEnough(ServerPlayer player, ShopData shopData) {

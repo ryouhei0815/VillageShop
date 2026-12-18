@@ -10,7 +10,24 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class NetworkHandler {
-    private static final String PROTOCOL = "2.4";
+    /**
+     * 通信の版。「メジャー.マイナー」で、メジャーが同じなら違う版どうしでも接続できる。
+     *
+     * 互換を保つための決まり（守れない変更をするときはメジャーを上げる）:
+     * - 登録の順番（= パケットの番号）は変えない。新しいパケットは register() のいちばん最後に足す
+     * - 今あるパケットの項目は消さない・並べ替えない。足すときは最後に足し、読む側は buf.isReadable() を確かめる
+     * - 商品データ（NBT）の項目は足すだけにする（知らない項目は ShopData がそのまま残す）
+     * なお、新しいブロック・アイテムを足した版には、それを知らない古いクライアントは Forge の決まりで入れない。
+     */
+    private static final int PROTOCOL_MAJOR = 3;
+    private static final int PROTOCOL_MINOR = 0;
+    private static final String PROTOCOL = PROTOCOL_MAJOR + "." + PROTOCOL_MINOR;
+
+    /** 相手の版とつながるか（メジャーが同じか）。MOD が入っていない相手は不可 */
+    static boolean isCompatible(String version) {
+        return version != null && version.matches(PROTOCOL_MAJOR + "\\.\\d+");
+    }
+
     private static SimpleChannel INSTANCE;
 
     private static int packetID = 0;
@@ -24,8 +41,8 @@ public class NetworkHandler {
         INSTANCE = NetworkRegistry.ChannelBuilder
                 .named(new ResourceLocation(Main.MOD_ID, "messages"))
                 .networkProtocolVersion(() -> PROTOCOL)
-                .clientAcceptedVersions(PROTOCOL::equals)
-                .serverAcceptedVersions(PROTOCOL::equals)
+                .clientAcceptedVersions(NetworkHandler::isCompatible)
+                .serverAcceptedVersions(NetworkHandler::isCompatible)
                 .simpleChannel();
 
         // クライアント → サーバー
@@ -47,6 +64,24 @@ public class NetworkHandler {
                 .consumerMainThread(SaveShopSlotPacket::handle)
                 .add();
 
+        INSTANCE.messageBuilder(SwapSlotsPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(SwapSlotsPacket::new)
+                .encoder(SwapSlotsPacket::toBytes)
+                .consumerMainThread(SwapSlotsPacket::handle)
+                .add();
+
+        INSTANCE.messageBuilder(SellItemPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(SellItemPacket::new)
+                .encoder(SellItemPacket::toBytes)
+                .consumerMainThread(SellItemPacket::handle)
+                .add();
+
+        INSTANCE.messageBuilder(SetKeeperLinesPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(SetKeeperLinesPacket::new)
+                .encoder(SetKeeperLinesPacket::toBytes)
+                .consumerMainThread(SetKeeperLinesPacket::handle)
+                .add();
+
         INSTANCE.messageBuilder(SetGreetingPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
                 .decoder(SetGreetingPacket::new)
                 .encoder(SetGreetingPacket::toBytes)
@@ -60,6 +95,12 @@ public class NetworkHandler {
                 .add();
 
         // サーバー → クライアント
+        INSTANCE.messageBuilder(PurchaseResultPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(PurchaseResultPacket::new)
+                .encoder(PurchaseResultPacket::toBytes)
+                .consumerMainThread(PurchaseResultPacket::handle)
+                .add();
+
         INSTANCE.messageBuilder(OpenShopGuiPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
                 .decoder(OpenShopGuiPacket::new)
                 .encoder(OpenShopGuiPacket::toBytes)
@@ -83,6 +124,8 @@ public class NetworkHandler {
                 .encoder(OpenShopEditorPacket::toBytes)
                 .consumerMainThread(OpenShopEditorPacket::handle)
                 .add();
+
+        // 新しいパケットはここに足す（上の順番は変えない）
 
         Main.LOGGER.info("Registered {} network packets", packetID);
     }

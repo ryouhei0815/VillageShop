@@ -217,6 +217,31 @@ public class ShopNpcEntity extends PathfinderMob {
         return false;
     }
 
+    /**
+     * リードでつながれているときは、持っている人のあとをついていく。
+     * （ショップNPCは AI がないので、ふつうのリードでは引っぱられない。ショップ屋台まで連れていくため）
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide || !isLeashed()) return;
+        Entity holder = getLeashHolder();
+        if (holder == null) return;
+        double dist = distanceTo(holder);
+        if (dist > 2.5) {
+            double step = Math.min(dist - 2.5, 0.35);
+            net.minecraft.world.phys.Vec3 dir = holder.position().subtract(position()).normalize();
+            double nx = getX() + dir.x * step, nz = getZ() + dir.z * step;
+            // 段差は持っている人の高さに合わせる
+            double ny = getY() + Math.max(-0.5, Math.min(0.5, holder.getY() - getY()));
+            setPos(nx, ny, nz);
+            float yaw = (float) (net.minecraft.util.Mth.atan2(dir.z, dir.x) * (180F / Math.PI)) - 90F;
+            setYRot(yaw);
+            setYHeadRot(yaw);
+            setYBodyRot(yaw);
+        }
+    }
+
     @Override
     public boolean isPushable() {
         return false;
@@ -238,7 +263,8 @@ public class ShopNpcEntity extends PathfinderMob {
 
     @Override
     public boolean canBeLeashed(Player player) {
-        return false;
+        // OP だけリードを付けられる（ショップ屋台に入れるため）
+        return !isLeashed() && player.hasPermissions(2);
     }
 
     // ===== 保存 =====

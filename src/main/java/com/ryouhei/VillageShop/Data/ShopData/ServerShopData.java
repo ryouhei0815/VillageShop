@@ -34,6 +34,11 @@ public class ServerShopData {
     private final ShopData[] shopItems;
     /** プレイヤーごとの購入回数（UUID → スロット番号 → 回数）。購入上限の判定に使う */
     private final Map<UUID, Map<Integer, Integer>> purchases = new HashMap<>();
+    /** 全員共通の在庫の残り（スロット番号 → 残り回数）と、最後に満タンにした時刻（ミリ秒） */
+    private final Map<Integer, Integer> stockLeft = new HashMap<>();
+    private final Map<Integer, Long> stockFilledAt = new HashMap<>();
+    /** 店番のセリフ（場面 → セリフの一覧）。空の場面はコードにある既定のセリフを使う */
+    private CompoundTag keeperLines = new CompoundTag();
     /** ショップ画面の見た目（ShopTheme の id） */
     private String theme = ShopTheme.DEFAULT.getId();
     private Path shopDataPath;
@@ -59,6 +64,9 @@ public class ServerShopData {
 
         Arrays.fill(shopItems, null);
         purchases.clear();
+        stockLeft.clear();
+        stockFilledAt.clear();
+        keeperLines = new CompoundTag();
         theme = ShopTheme.DEFAULT.getId();
 
         try {
@@ -79,6 +87,8 @@ public class ServerShopData {
 
                 readPurchases(root.getCompound("purchases"));
                 if (root.contains("theme")) theme = ShopTheme.byId(root.getString("theme")).getId();
+                readStock(root.getCompound("stock"));
+                keeperLines = root.getCompound("keeperLines").copy();
 
                 int loadedCount = (int) Arrays.stream(shopItems).filter(Objects::nonNull).count();
                 Main.LOGGER.info("Loaded {} items for shop: {} ({} slots)", loadedCount, shopName, MAX_SLOTS);
@@ -107,6 +117,8 @@ public class ServerShopData {
             root.put("items", itemsTag());
             root.put("purchases", purchasesTag());
             root.putString("theme", theme);
+            root.put("stock", stockTag());
+            root.put("keeperLines", keeperLines.copy());
             root.putInt("maxSlots", MAX_SLOTS);
             root.putString("shopName", shopName);
             root.putInt("version", 2);
@@ -200,16 +212,71 @@ public class ServerShopData {
             return;
         }
 
-        // 商品が変わった（削除・別のアイテム）ときは、そのスロットの購入回数をリセットする
+        // 商品が変わった（削除・別のアイテム）ときは、そのスロットの購入回数と在庫をリセットする
         ShopData old = shopItems[slot];
         if (old != null && (shopData == null || !ItemStack.isSameItemSameTags(old.getBaseItem(), shopData.getBaseItem()))) {
             clearPurchasedSlot(slot);
+            stockLeft.remove(slot);
+            stockFilledAt.remove(slot);
+        }
+        // 在庫の数・補充の間隔を変えたときは満タンからやり直す
+        if (old != null && shopData != null
+                && (old.getStock() != shopData.getStock() || old.getRestockMinutes() != shopData.getRestockMinutes())) {
+            stockLeft.remove(slot);
+            stockFilledAt.remove(slot);
         }
 
         shopItems[slot] = shopData;
         if (isInitialized) {
             save();
         }
+    }
+
+    // ===== コピー・書き出し・読み込み =====
+
+    /** ショップの中身（商品・見た目・店番のセリフ）。購入回数・在庫の残りは含まない */
+    public CompoundTag exportTag() {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("version", 1);
+        tag.putString("shopName", shopName);
+        tag.put("items", itemsTag());
+        tag.putString("theme", theme);
+        tag.put("keeperLines", keeperLines.copy());
+        return tag;
+    }
+
+    /** exportTag の中身で置き換える（購入回数・在庫はリセット） */
+    public void importTag(CompoundTag tag) {
+        Arrays.fill(shopItems, null);
+        purchases.clear();
+        stockLeft.clear();
+        stockFilledAt.clear();
+        ListTag items = tag.getList("items", Tag.TAG_COMPOUND);
+        for (int i = 0; i < items.size(); i++) {
+            ShopData d = ShopData.fromNbt(items.getCompound(i));
+            if (d.getSlotNo() >= 0 && d.getSlotNo() < MAX_SLOTS) shopItems[d.getSlotNo()] = d;
+        }
+        theme = ShopTheme.byId(tag.getString("theme")).getId();
+        keeperLines = tag.getCompound("keeperLines").copy();
+        if (isInitialized) save();
+    }
+
+    /** 2つのスロットを入れ替える（商品・購入回数・在庫ごと） */
+    public void swapSlots(int a, int b) {
+        if (a == b || a < 0 || b < 0 || a >= MAX_SLOTS || b >= MAX_SLOTS) return;
+        ShopData da = shopItems[a], db = shopItems[b];
+        shopItems[a] = db == null ? null : db.withSlot(a);
+        shopItems[b] = da == null ? null : da.withSlot(b);
+        for (Map<Integer, Integer> map : purchases.values()) swapKeys(map, a, b);
+        swapKeys(stockLeft, a, b);
+        swapKeys(stockFilledAt, a, b);
+        if (isInitialized) save();
+    }
+
+    private static <V> void swapKeys(Map<Integer, V> map, int a, int b) {
+        V va = map.remove(a), vb = map.remove(b);
+        if (vb != null) map.put(a, vb);
+        if (va != null) map.put(b, va);
     }
 
     public ShopData[] getAllShopItems() {
@@ -234,6 +301,8 @@ public class ServerShopData {
     public void clearShop() {
         Arrays.fill(shopItems, null);
         purchases.clear();
+        stockLeft.clear();
+        stockFilledAt.clear();
         if (isInitialized) {
             save();
         }
@@ -243,12 +312,95 @@ public class ServerShopData {
         setShopItem(slot, null);
     }
 
+    // ===== 全員共通の在庫 =====
+
+    /** 在庫の残り（在庫なしの商品は Integer.MAX_VALUE）。補充の時間が来ていたら満タンに戻す */
+    public int getStockLeft(int slot) {
+        ShopData data = slot >= 0 && slot < MAX_SLOTS ? shopItems[slot] : null;
+        if (data == null || !data.hasStock()) return Integer.MAX_VALUE;
+        long now = System.currentTimeMillis();
+        if (!stockLeft.containsKey(slot)) {
+            stockLeft.put(slot, data.getStock());
+            stockFilledAt.put(slot, now);
+        } else if (data.getRestockMinutes() > 0) {
+            long interval = data.getRestockMinutes() * 60_000L;
+            long filled = stockFilledAt.getOrDefault(slot, now);
+            if (now - filled >= interval) {
+                stockLeft.put(slot, data.getStock());
+                // 補充の時刻は間隔ごとにそろえる（遅れて開いても次の補充がずれない）
+                stockFilledAt.put(slot, filled + (now - filled) / interval * interval);
+                if (isInitialized) save();
+            }
+        }
+        return stockLeft.get(slot);
+    }
+
+    /** 次に補充されるまでのミリ秒（補充しない・在庫なしなら -1） */
+    public long getMillisToRestock(int slot) {
+        ShopData data = slot >= 0 && slot < MAX_SLOTS ? shopItems[slot] : null;
+        if (data == null || !data.hasStock() || data.getRestockMinutes() <= 0) return -1;
+        getStockLeft(slot);
+        long next = stockFilledAt.getOrDefault(slot, System.currentTimeMillis()) + data.getRestockMinutes() * 60_000L;
+        return Math.max(0, next - System.currentTimeMillis());
+    }
+
+    public void useStock(int slot, int times) {
+        if (times <= 0) return;
+        ShopData data = shopItems[slot];
+        if (data == null || !data.hasStock()) return;
+        stockLeft.put(slot, Math.max(0, getStockLeft(slot) - times));
+        if (isInitialized) save();
+    }
+
+    /** 在庫を今すぐ満タンにする */
+    public void restock(int slot) {
+        stockLeft.remove(slot);
+        stockFilledAt.remove(slot);
+        getStockLeft(slot);
+        if (isInitialized) save();
+    }
+
+    private void readStock(CompoundTag tag) {
+        for (String key : tag.getAllKeys()) {
+            try {
+                int slot = Integer.parseInt(key);
+                CompoundTag e = tag.getCompound(key);
+                stockLeft.put(slot, e.getInt("left"));
+                stockFilledAt.put(slot, e.getLong("filled"));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+    }
+
+    private CompoundTag stockTag() {
+        CompoundTag tag = new CompoundTag();
+        for (Map.Entry<Integer, Integer> e : stockLeft.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putInt("left", e.getValue());
+            t.putLong("filled", stockFilledAt.getOrDefault(e.getKey(), 0L));
+            tag.put(String.valueOf(e.getKey()), t);
+        }
+        return tag;
+    }
+
+    // ===== 店番のセリフ =====
+
+    public CompoundTag getKeeperLines() {
+        return keeperLines.copy();
+    }
+
+    public void setKeeperLines(CompoundTag lines) {
+        this.keeperLines = lines == null ? new CompoundTag() : lines.copy();
+        if (isInitialized) save();
+    }
+
     /** データ本体（スコア情報なし）。エディタ用 */
     public CompoundTag getDataTag() {
         CompoundTag syncData = new CompoundTag();
         syncData.put("items", itemsTag());
         syncData.putString("shopName", shopName);
         syncData.putString("theme", theme);
+        syncData.put("keeperLines", keeperLines.copy());
         syncData.putInt("maxSlots", MAX_SLOTS);
         return syncData;
     }
@@ -285,6 +437,17 @@ public class ServerShopData {
             if (count > 0) purchased.putInt(String.valueOf(data.getSlotNo()), count);
         }
         tag.put("purchased", purchased);
+
+        // 全員共通の在庫の残りと、次の補充までの時間
+        CompoundTag stock = new CompoundTag();
+        for (ShopData data : shopItems) {
+            if (data == null || !data.hasStock()) continue;
+            CompoundTag t = new CompoundTag();
+            t.putInt("left", getStockLeft(data.getSlotNo()));
+            t.putLong("restockIn", getMillisToRestock(data.getSlotNo()));
+            stock.put(String.valueOf(data.getSlotNo()), t);
+        }
+        tag.put("stock", stock);
         tag.putBoolean("canEdit", ShopEditorService.canEdit(player));
         return tag;
     }

@@ -6,5 +6,7 @@
   "tab.village_shoptab": "村人ショップ",
   "item.village_shop.spawn_shop_npc": "ショップNPC生成",
   "item.village_shop.invincible_changer": "無敵切替",
-  "entity.village_shop.shop_npc": "ショップNPC"
+  "entity.village_shop.shop_npc": "ショップNPC",
+  "block.village_shop.shop_stall": "ショップ屋台",
+  "item.village_shop.shop_stall": "ショップ屋台"
 }

@@ -20,6 +20,7 @@ public class ModItemCreativeTab {
 
                         event.accept(ModItems.SPAWN_VILLAGER.get());
                         event.accept(ModItems.SPAWN_SHOP_NPC.get());
+                        event.accept(ModItems.SHOP_STALL.get());
                         event.accept(ModItems.JOB_VILLAGER.get());
                         event.accept(ModItems.ROTATE_VILLAGER.get());
                         event.accept(ModItems.NAME_VILLAGER.get());

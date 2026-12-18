@@ -17,6 +17,7 @@ public class ClientPacketHandler {
 
     public static void openShop(CompoundTag data) {
         if (Minecraft.getInstance().player == null) return;
+        ClientShopData.setFilter("", "");
         ClientShopData.setShopData(data);
         ClientShopData.setCurrentPage(0);
         ClientShopData.setNpcId(data.contains("npcId") ? data.getInt("npcId") : -1);
@@ -28,6 +29,13 @@ public class ClientPacketHandler {
             return;
         }
         ScreenManager.shopUI();
+    }
+
+    /** 購入・買い取りの結果（ショップ画面の店番の反応に使う） */
+    public static void purchaseResult(boolean success) {
+        if (Minecraft.getInstance().screen instanceof com.ryouhei.VillageShop.Screen.Shop.ShopScreen screen) {
+            screen.onPurchaseResult(success);
+        }
     }
 
     public static void syncShop(CompoundTag data) {

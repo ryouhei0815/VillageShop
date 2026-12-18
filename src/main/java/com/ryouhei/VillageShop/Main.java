@@ -39,6 +39,7 @@ public Main() {
     ModItemCreativeTab.TABS.register(bus);
     ModContainers.register(bus);
     ModEntities.register(bus);
+    com.ryouhei.VillageShop.Block.ModBlocks.register(bus);
     bus.addListener(this::commonSetup);
     bus.addListener(this::clientSetup);
 

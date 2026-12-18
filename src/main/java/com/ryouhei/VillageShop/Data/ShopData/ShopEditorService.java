@@ -115,7 +115,7 @@ public class ShopEditorService {
                 player.displayClientMessage(Component.literal("販売アイテムが空です").withStyle(ChatFormatting.RED), true);
                 return;
             }
-            ShopData fixed = new ShopData(parsed.getBaseItem(), parsed.getSellCount(), parsed.getCosts(), parsed.requiresAllCosts(), slot, parsed.getLimit());
+            ShopData fixed = parsed.withSlot(slot);
             shop.setShopItem(slot, fixed);
             player.displayClientMessage(Component.literal("スロット " + slot + " を保存しました").withStyle(ChatFormatting.GREEN), true);
         }
@@ -137,6 +137,51 @@ public class ShopEditorService {
         ShopTheme theme = ShopTheme.byId(themeId);
         shop.setTheme(theme);
         player.displayClientMessage(Component.literal("見た目を「" + theme.getDisplayName() + "」にしました").withStyle(ChatFormatting.GREEN), true);
+        shop.syncToAllPlayers();
+        NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
+    }
+
+    /** エディタでスロットを入れ替える（ドラッグ＆ドロップ） */
+    public static void swapSlots(ServerPlayer player, String shopName, int a, int b) {
+        if (!canEdit(player)) {
+            player.sendSystemMessage(Component.literal("権限がありません").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!isValidName(shopName) || a < 0 || b < 0 || a >= Main.TotalSlots || b >= Main.TotalSlots) return;
+        ServerShopData shop = ShopDataManager.getInstance().getOrCreateShop(shopName);
+        shop.swapSlots(a, b);
+        player.displayClientMessage(Component.literal("スロット " + a + " と " + b + " を入れ替えました").withStyle(ChatFormatting.GREEN), true);
+        shop.syncToAllPlayers();
+        NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
+    }
+
+    /** 店番のセリフの場面（キー） */
+    public static final String[] KEEPER_SITUATIONS = {"idle", "selected", "poor", "soldout", "bought"};
+    private static final int MAX_KEEPER_LINES = 20;
+    private static final int MAX_KEEPER_LINE_LENGTH = 40;
+
+    /** エディタから店番のセリフを保存（場面ごとに最大20個・1つ40文字まで） */
+    public static void setKeeperLines(ServerPlayer player, String shopName, CompoundTag lines) {
+        if (!canEdit(player)) {
+            player.sendSystemMessage(Component.literal("権限がありません").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!isValidName(shopName) || lines == null) return;
+        CompoundTag clean = new CompoundTag();
+        for (String key : KEEPER_SITUATIONS) {
+            net.minecraft.nbt.ListTag src = lines.getList(key, net.minecraft.nbt.Tag.TAG_STRING);
+            net.minecraft.nbt.ListTag dst = new net.minecraft.nbt.ListTag();
+            for (int i = 0; i < src.size() && dst.size() < MAX_KEEPER_LINES; i++) {
+                String line = src.getString(i).strip();
+                if (line.isEmpty()) continue;
+                if (line.length() > MAX_KEEPER_LINE_LENGTH) line = line.substring(0, MAX_KEEPER_LINE_LENGTH);
+                dst.add(net.minecraft.nbt.StringTag.valueOf(line));
+            }
+            if (!dst.isEmpty()) clean.put(key, dst);
+        }
+        ServerShopData shop = ShopDataManager.getInstance().getOrCreateShop(shopName);
+        shop.setKeeperLines(clean);
+        player.displayClientMessage(Component.literal("店番のセリフを保存しました").withStyle(ChatFormatting.GREEN), true);
         shop.syncToAllPlayers();
         NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
     }

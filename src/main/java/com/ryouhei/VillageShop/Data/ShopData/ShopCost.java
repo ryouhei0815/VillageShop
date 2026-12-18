@@ -102,6 +102,11 @@ public class ShopCost {
         return amount;
     }
 
+    /** 量だけ変えたコピー（買い取りのお返しの計算用） */
+    public ShopCost withAmount(int newAmount) {
+        return new ShopCost(type, item.copy(), objective, Math.max(0, Math.min(MAX_AMOUNT, newAmount)));
+    }
+
     public boolean isValid() {
         if (type == Type.ITEM) return !item.isEmpty() && amount > 0;
         return objective != null && !objective.isEmpty();

@@ -46,10 +46,17 @@ public class GreetingScreen extends Screen {
         this.npcId = npcId;
         this.npcName = npcName;
         for (String p : greeting.split("\\|")) {
-            String text = p.replace("\\n", "\n").strip();
+            String text = withPlayerName(p.replace("\\n", "\n")).strip();
             if (!text.isEmpty()) rawPages.add(text);
         }
         if (rawPages.isEmpty()) rawPages.add("……");
+    }
+
+    /** セリフの中の {name}（{player} でも可）を、自分の名前にする */
+    public static String withPlayerName(String text) {
+        net.minecraft.client.player.LocalPlayer p = Minecraft.getInstance().player;
+        String name = p == null ? "" : p.getName().getString();
+        return text.replace("{name}", name).replace("{player}", name);
     }
 
     @Override

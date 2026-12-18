@@ -55,6 +55,18 @@ public class ServerEvents {
         Entity target = event.getTarget();
         Item held = player.getMainHandItem().getItem();
 
+        // OP がリードを持っているときは、ショップを開かずにリードを付けさせる（ショップ屋台に入れるため）
+        if (held == Items.LEAD && target instanceof Mob mob && ShopEditorService.canEdit(player)) {
+            if (mob.isLeashed() && mob.getLeashHolder() == player) {
+                player.displayClientMessage(Component.literal("リードを外しました").withStyle(ChatFormatting.GRAY), true);
+            } else if (!mob.isLeashed()) {
+                player.sendSystemMessage(Component.literal("リードを付けました。").withStyle(ChatFormatting.GREEN)
+                        .append(Component.literal("ショップ屋台の近くまで連れていき、屋台を右クリックすると中に入ります。"
+                                + "外すときは、もう一度リードを持って右クリックしてください。").withStyle(ChatFormatting.GRAY)));
+            }
+            return;
+        }
+
         // ===== 道具アイテム（村人・ショップNPC） =====
         if (target instanceof Villager || target instanceof ShopNpcEntity) {
             Mob mob = (Mob) target;
@@ -109,6 +121,23 @@ public class ServerEvents {
 
         // ===== ショップを開く =====
         consume(event);
+        openShopFor(player, target);
+    }
+
+    /**
+     * そのNPCのショップを開く（閉店中ならメッセージだけ）。屋台を右クリックしたときにも使う
+     */
+    public static void openShopFor(ServerPlayer player, Entity target) {
+        String shopName = ShopBinding.getShopName(target);
+        if (shopName.isEmpty()) return;
+        boolean canEdit = ShopEditorService.canEdit(player);
+        // 閉店中（NPCごと）はメッセージだけ出して開かない
+        if (ShopBinding.isClosed(target)) {
+            String msg = ShopBinding.getClosedMessage(target).replace("{name}", player.getName().getString())
+                    .replace("{player}", player.getName().getString());
+            player.displayClientMessage(Component.literal(target.getName().getString() + "「" + msg + "」").withStyle(ChatFormatting.GOLD), true);
+            return;
+        }
         ServerShopData shop = ShopDataManager.getInstance().getShop(shopName).orElse(null);
         if (shop == null) {
             if (canEdit) {

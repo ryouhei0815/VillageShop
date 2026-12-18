@@ -34,11 +34,16 @@ import java.util.Optional;
  * slot は 0〜431（ページ番号*72 + ページ内の位置。1ページ目=0〜71、2ページ目=72〜143 ...。1ページは横12×縦6）
  * /villageShop bind <targets> <shopName>                       … エンティティに shopName タグを付ける
  * /villageShop unbind <targets>                                … shopName タグを外す
+ * /villageShop open <targets>                                  … お店を開ける（NPCごと）
+ * /villageShop close <targets> [message]                        … お店を閉める（右クリックするとメッセージだけ出る。{name} で相手の名前）
  * /villageShop greeting set <targets> <text>                    … ショップを開く前のセリフ（「|」でページ区切り、「\n」で改行）
  * /villageShop greeting clear <targets>                         … セリフを消す
  * /villageShop greeting show <target>                           … セリフを表示
  * /villageShop edit [shopName]                                  … 設定UIを開く
  * /villageShop shop create|delete|list
+ * /villageShop shop copy <from> <to>                            … ショップを丸ごとコピー（購入回数・在庫の残りは除く）
+ * /villageShop shop export <shop>                               … villageshop_exports/<shop>.snbt に書き出す
+ * /villageShop shop import <file> <shop>                        … 書き出したファイルを読み込む（中身は置き換わる）
  * /villageShop setting <shop> clear
  * /villageShop setting <shop> remove <slot>
  * /villageShop setting <shop> info <slot>
@@ -53,6 +58,14 @@ import java.util.Optional;
  * /villageShop setting <shop> mode <slot> all|any
  * /villageShop setting <shop> limit <slot> <count>              … 1人あたりの購入回数の上限（0 = 無制限）
  * /villageShop setting <shop> resetcount <slot> [targets]       … 購入回数をリセット（省略で全員）
+ * /villageShop setting <shop> stock <slot> <count> [minutes]     … 全員共通の在庫（0 = 無制限）と補充の間隔（分）
+ * /villageShop setting <shop> restock <slot>                    … 在庫を今すぐ満タンにする
+ * /villageShop setting <shop> buyback <slot> <percent>          … 買い取り率（0 = 買い取らない）
+ * /villageShop setting <shop> category <slot> [name]            … カテゴリ（省略で外す）
+ * /villageShop setting <shop> swap <slotA> <slotB>              … 2つのスロットを入れ替える
+ * /villageShop setting <shop> herosale <slot> <true|false>      … 村の英雄の効果で値引き（レベル1ごとに5%）
+ * /villageShop stats <shop> [today|week|all]                   … 売り上げの集計（よく売れた商品・お客さん）
+ * /villageShop log <shop> [count] [player]                      … 購入・買い取りの記録を表示
  * /villageShop setting <shop> theme <theme>                     … ショップ画面の見た目（wood / vanilla / villager / ...）
  */
 public class ShopSetting {
@@ -61,6 +74,25 @@ public class ShopSetting {
 
     private static final SuggestionProvider<CommandSourceStack> SHOP_SUGGEST = (context, builder) -> {
         ShopDataManager.getInstance().getAllShopNames().forEach(builder::suggest);
+        return builder.buildFuture();
+    };
+
+    /** 書き出したファイルの置き場所（サーバーのフォルダの villageshop_exports。ワールドをまたいで使える） */
+    private static java.nio.file.Path exportDir(CommandSourceStack source) {
+        return source.getServer().getServerDirectory().toPath().resolve("villageshop_exports");
+    }
+
+    private static final SuggestionProvider<CommandSourceStack> EXPORT_SUGGEST = (context, builder) -> {
+        java.nio.file.Path dir = exportDir(context.getSource());
+        if (java.nio.file.Files.isDirectory(dir)) {
+            try (var files = java.nio.file.Files.list(dir)) {
+                files.map(f -> f.getFileName().toString())
+                        .filter(n -> n.endsWith(".snbt"))
+                        .map(n -> n.substring(0, n.length() - 5))
+                        .forEach(n -> builder.suggest(StringArgumentType.escapeIfRequired(n)));
+            } catch (java.io.IOException ignored) {
+            }
+        }
         return builder.buildFuture();
     };
 
@@ -105,6 +137,21 @@ public class ShopSetting {
                                                             targets.size() + " 体にショップ '" + shopName + "' を紐づけました"), true);
                                                     return targets.size();
                                                 }))))
+                        // ===== 開店・閉店（NPCごと） =====
+                        .then(Commands.literal("open")
+                                .then(Commands.argument("targets", EntityArgument.entities())
+                                        .executes(ctx -> {
+                                            Collection<? extends Entity> targets = EntityArgument.getEntities(ctx, "targets");
+                                            for (Entity e : targets) ShopBinding.setClosed(e, false, null);
+                                            ctx.getSource().sendSuccess(() -> Component.literal(targets.size() + " 体のお店を開けました"), true);
+                                            return targets.size();
+                                        })))
+                        .then(Commands.literal("close")
+                                .then(Commands.argument("targets", EntityArgument.entities())
+                                        .executes(ctx -> closeShops(ctx, null))
+                                        .then(Commands.argument("message", StringArgumentType.greedyString())
+                                                .executes(ctx -> closeShops(ctx, StringArgumentType.getString(ctx, "message"))))))
+
                         // ===== ショップを開く前のセリフ =====
                         .then(Commands.literal("greeting")
                                 .then(Commands.literal("set")
@@ -149,6 +196,26 @@ public class ShopSetting {
                                         })))
 
                         // ===== ショップ管理 =====
+                        // ===== 売り上げの集計 =====
+                        .then(Commands.literal("stats")
+                                .then(Commands.argument("shopName", StringArgumentType.string())
+                                        .suggests(SHOP_SUGGEST)
+                                        .executes(ctx -> showStats(ctx, 0))
+                                        .then(Commands.literal("today").executes(ctx -> showStats(ctx, 1)))
+                                        .then(Commands.literal("week").executes(ctx -> showStats(ctx, 7)))
+                                        .then(Commands.literal("all").executes(ctx -> showStats(ctx, 0)))))
+
+                        // ===== 購入・買い取りの記録 =====
+                        .then(Commands.literal("log")
+                                .then(Commands.argument("shopName", StringArgumentType.string())
+                                        .suggests(SHOP_SUGGEST)
+                                        .executes(ctx -> showLog(ctx, 10, null))
+                                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 50))
+                                                .executes(ctx -> showLog(ctx, IntegerArgumentType.getInteger(ctx, "count"), null))
+                                                .then(Commands.argument("player", StringArgumentType.word())
+                                                        .executes(ctx -> showLog(ctx, IntegerArgumentType.getInteger(ctx, "count"),
+                                                                StringArgumentType.getString(ctx, "player")))))))
+
                         .then(Commands.literal("shop")
                                 .then(Commands.literal("create")
                                         .then(Commands.argument("shopName", StringArgumentType.string())
@@ -179,6 +246,20 @@ public class ShopSetting {
                                                     return 0;
                                                 })))
 
+                                .then(Commands.literal("copy")
+                                        .then(Commands.argument("from", StringArgumentType.string())
+                                                .suggests(SHOP_SUGGEST)
+                                                .then(Commands.argument("to", StringArgumentType.string())
+                                                        .executes(ShopSetting::copyShop))))
+                                .then(Commands.literal("export")
+                                        .then(Commands.argument("shopName", StringArgumentType.string())
+                                                .suggests(SHOP_SUGGEST)
+                                                .executes(ShopSetting::exportShop)))
+                                .then(Commands.literal("import")
+                                        .then(Commands.argument("file", StringArgumentType.string())
+                                                .suggests(EXPORT_SUGGEST)
+                                                .then(Commands.argument("shopName", StringArgumentType.string())
+                                                        .executes(ShopSetting::importShop))))
                                 .then(Commands.literal("list")
                                         .executes(ctx -> {
                                             ShopDataManager shopManager = ShopDataManager.getInstance();
@@ -238,6 +319,13 @@ public class ShopSetting {
                                                                     "  支払い: " + (d.requiresAllCosts() ? "すべて必要" : "いずれか1つ")), false);
                                                             ctx.getSource().sendSuccess(() -> Component.literal(
                                                                     "  購入上限: " + (d.hasLimit() ? "1人 " + d.getLimit() + " 回" : "なし")), false);
+                                                            ServerShopData sh = shop(ctx);
+                                                            ctx.getSource().sendSuccess(() -> Component.literal(
+                                                                    "  在庫: " + (d.hasStock() ? "残り " + sh.getStockLeft(slot) + " / " + d.getStock() + " 回"
+                                                                            + (d.getRestockMinutes() > 0 ? "（" + d.getRestockMinutes() + "分ごとに補充）" : "") : "無制限")), false);
+                                                            ctx.getSource().sendSuccess(() -> Component.literal(
+                                                                    "  買い取り: " + (d.canBuyBack() ? d.getBuybackRate() + "%" : "しない")
+                                                                            + "  カテゴリ: " + (d.getCategory().isEmpty() ? "なし" : d.getCategory())), false);
                                                             List<ShopCost> costs = d.getCosts();
                                                             for (int i = 0; i < costs.size(); i++) {
                                                                 String line = "  コスト" + (i + 1) + ": " + costs.get(i).getDescription();
@@ -320,6 +408,79 @@ public class ShopSetting {
                                                 .then(slotArg()
                                                         .then(Commands.literal("all").executes(ctx -> setMode(ctx, true)))
                                                         .then(Commands.literal("any").executes(ctx -> setMode(ctx, false)))))
+
+                                        // stock（全員共通の在庫）/ restock（今すぐ満タン）/ buyback（買い取り率）/ category
+                                        .then(Commands.literal("stock")
+                                                .then(slotArg()
+                                                        .then(Commands.argument("count", IntegerArgumentType.integer(0, ShopData.MAX_STOCK))
+                                                                .executes(ctx -> setStock(ctx, false))
+                                                                .then(Commands.argument("minutes", IntegerArgumentType.integer(0, ShopData.MAX_RESTOCK_MINUTES))
+                                                                        .executes(ctx -> setStock(ctx, true))))))
+                                        .then(Commands.literal("restock")
+                                                .then(slotArg()
+                                                        .executes(ctx -> {
+                                                            int slot = IntegerArgumentType.getInteger(ctx, "slot");
+                                                            ServerShopData sh = shop(ctx);
+                                                            sh.restock(slot);
+                                                            sh.syncToAllPlayers();
+                                                            ctx.getSource().sendSuccess(() -> Component.literal("スロット " + slot + " の在庫を満タンにしました"), true);
+                                                            return 1;
+                                                        })))
+                                        .then(Commands.literal("buyback")
+                                                .then(slotArg()
+                                                        .then(Commands.argument("percent", IntegerArgumentType.integer(0, 100))
+                                                                .executes(ctx -> {
+                                                                    int slot = IntegerArgumentType.getInteger(ctx, "slot");
+                                                                    int pct = IntegerArgumentType.getInteger(ctx, "percent");
+                                                                    ServerShopData sh = shop(ctx);
+                                                                    Optional<ShopData> cur = sh.getShopItem(slot);
+                                                                    if (cur.isEmpty()) {
+                                                                        ctx.getSource().sendFailure(Component.literal("スロット " + slot + " は空です"));
+                                                                        return 0;
+                                                                    }
+                                                                    sh.setShopItem(slot, cur.get().withBuyback(pct));
+                                                                    sh.syncToAllPlayers();
+                                                                    ctx.getSource().sendSuccess(() -> Component.literal(pct > 0
+                                                                            ? "スロット " + slot + " を価格の " + pct + "% で買い取るようにしました"
+                                                                            : "スロット " + slot + " の買い取りをやめました"), true);
+                                                                    return 1;
+                                                                }))))
+                                        .then(Commands.literal("swap")
+                                                .then(Commands.argument("slotA", IntegerArgumentType.integer(0, MAX_SLOT))
+                                                        .then(Commands.argument("slotB", IntegerArgumentType.integer(0, MAX_SLOT))
+                                                                .executes(ctx -> {
+                                                                    int a = IntegerArgumentType.getInteger(ctx, "slotA");
+                                                                    int b = IntegerArgumentType.getInteger(ctx, "slotB");
+                                                                    ServerShopData sh = shop(ctx);
+                                                                    sh.swapSlots(a, b);
+                                                                    sh.syncToAllPlayers();
+                                                                    ctx.getSource().sendSuccess(() -> Component.literal("スロット " + a + " と " + b + " を入れ替えました"), true);
+                                                                    return 1;
+                                                                }))))
+                                        .then(Commands.literal("herosale")
+                                                .then(slotArg()
+                                                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                                                .executes(ctx -> {
+                                                                    int slot = IntegerArgumentType.getInteger(ctx, "slot");
+                                                                    boolean on = BoolArgumentType.getBool(ctx, "enabled");
+                                                                    ServerShopData sh = shop(ctx);
+                                                                    Optional<ShopData> cur = sh.getShopItem(slot);
+                                                                    if (cur.isEmpty()) {
+                                                                        ctx.getSource().sendFailure(Component.literal("スロット " + slot + " は空です"));
+                                                                        return 0;
+                                                                    }
+                                                                    sh.setShopItem(slot, cur.get().withHeroSale(on));
+                                                                    sh.syncToAllPlayers();
+                                                                    ctx.getSource().sendSuccess(() -> Component.literal(on
+                                                                            ? "スロット " + slot + " を村の英雄の割引の対象にしました（レベル1ごとに" + ShopData.HERO_DISCOUNT_PER_LEVEL + "%引き）"
+                                                                            : "スロット " + slot + " を村の英雄の割引の対象から外しました"), true);
+                                                                    return 1;
+                                                                }))))
+                                        .then(Commands.literal("category")
+                                                .then(slotArg()
+                                                        .executes(ctx -> setCategory(ctx, ""))
+                                                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                                .executes(ctx -> setCategory(ctx, StringArgumentType.getString(ctx, "name"))))))
 
                                         // limit（1人あたりの購入回数の上限）
                                         .then(Commands.literal("limit")
@@ -461,6 +622,155 @@ public class ShopSetting {
 
         ctx.getSource().sendSuccess(() -> Component.literal("スロット " + slot + " の価格: " + updated.getCurrencyInfo()), true);
         return 1;
+    }
+
+    private static int copyShop(CommandContext<CommandSourceStack> ctx) {
+        String from = StringArgumentType.getString(ctx, "from");
+        String to = StringArgumentType.getString(ctx, "to");
+        Optional<ServerShopData> src = ShopDataManager.getInstance().getShop(from);
+        if (src.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("ショップ '" + from + "' が見つかりません"));
+            return 0;
+        }
+        if (!ShopEditorService.isValidName(to)) {
+            ctx.getSource().sendFailure(Component.literal("ショップ名が不正です"));
+            return 0;
+        }
+        if (ShopDataManager.getInstance().shopExists(to)) {
+            ctx.getSource().sendFailure(Component.literal("ショップ '" + to + "' はもうあります（先に削除してください）"));
+            return 0;
+        }
+        ServerShopData dst = ShopDataManager.getInstance().getOrCreateShop(to);
+        dst.importTag(src.get().exportTag());
+        ctx.getSource().sendSuccess(() -> Component.literal("ショップ '" + from + "' を '" + to + "' にコピーしました"), true);
+        return 1;
+    }
+
+    private static int exportShop(CommandContext<CommandSourceStack> ctx) {
+        String name = StringArgumentType.getString(ctx, "shopName");
+        Optional<ServerShopData> shop = ShopDataManager.getInstance().getShop(name);
+        if (shop.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("ショップ '" + name + "' が見つかりません"));
+            return 0;
+        }
+        java.nio.file.Path file = exportDir(ctx.getSource()).resolve(name + ".snbt");
+        try {
+            java.nio.file.Files.createDirectories(file.getParent());
+            java.nio.file.Files.writeString(file, shop.get().exportTag().toString(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            ctx.getSource().sendFailure(Component.literal("書き出しに失敗しました: " + e.getMessage()));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("ショップ '" + name + "' を villageshop_exports/" + name + ".snbt に書き出しました"), true);
+        return 1;
+    }
+
+    private static int importShop(CommandContext<CommandSourceStack> ctx) {
+        String fileName = StringArgumentType.getString(ctx, "file");
+        String name = StringArgumentType.getString(ctx, "shopName");
+        if (!ShopEditorService.isValidName(name) || fileName.contains("/") || fileName.contains("\\") || fileName.contains("..")) {
+            ctx.getSource().sendFailure(Component.literal("名前が不正です"));
+            return 0;
+        }
+        java.nio.file.Path file = exportDir(ctx.getSource()).resolve(fileName + ".snbt");
+        if (!java.nio.file.Files.exists(file)) {
+            ctx.getSource().sendFailure(Component.literal("villageshop_exports/" + fileName + ".snbt がありません"));
+            return 0;
+        }
+        try {
+            net.minecraft.nbt.CompoundTag tag = net.minecraft.nbt.TagParser.parseTag(
+                    java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8));
+            ServerShopData shop = ShopDataManager.getInstance().getOrCreateShop(name);
+            shop.importTag(tag);
+            shop.syncToAllPlayers();
+        } catch (Exception e) {
+            ctx.getSource().sendFailure(Component.literal("読み込みに失敗しました: " + e.getMessage()));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("villageshop_exports/" + fileName + ".snbt をショップ '" + name + "' に読み込みました（今の中身は置き換わります）"), true);
+        return 1;
+    }
+
+    private static int closeShops(CommandContext<CommandSourceStack> ctx, String message) throws CommandSyntaxException {
+        Collection<? extends Entity> targets = EntityArgument.getEntities(ctx, "targets");
+        for (Entity e : targets) ShopBinding.setClosed(e, true, message);
+        ctx.getSource().sendSuccess(() -> Component.literal(targets.size() + " 体のお店を閉めました"
+                + (message == null ? "" : "（メッセージ: " + message + "）")), true);
+        return targets.size();
+    }
+
+    private static int setStock(CommandContext<CommandSourceStack> ctx, boolean withMinutes) {
+        int slot = IntegerArgumentType.getInteger(ctx, "slot");
+        int count = IntegerArgumentType.getInteger(ctx, "count");
+        ServerShopData shop = shop(ctx);
+        Optional<ShopData> current = shop.getShopItem(slot);
+        if (current.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("スロット " + slot + " は空です"));
+            return 0;
+        }
+        int minutes = withMinutes ? IntegerArgumentType.getInteger(ctx, "minutes") : current.get().getRestockMinutes();
+        shop.setShopItem(slot, current.get().withStock(count, minutes));
+        shop.syncToAllPlayers();
+        ctx.getSource().sendSuccess(() -> Component.literal(count > 0
+                ? "スロット " + slot + " の在庫を " + count + " 回にしました" + (minutes > 0 ? "（" + minutes + "分ごとに補充）" : "（自動では補充しません）")
+                : "スロット " + slot + " の在庫をなし（無制限）にしました"), true);
+        return 1;
+    }
+
+    private static int setCategory(CommandContext<CommandSourceStack> ctx, String name) {
+        int slot = IntegerArgumentType.getInteger(ctx, "slot");
+        ServerShopData shop = shop(ctx);
+        Optional<ShopData> current = shop.getShopItem(slot);
+        if (current.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("スロット " + slot + " は空です"));
+            return 0;
+        }
+        ShopData updated = current.get().withCategory(name);
+        shop.setShopItem(slot, updated);
+        shop.syncToAllPlayers();
+        ctx.getSource().sendSuccess(() -> Component.literal(updated.getCategory().isEmpty()
+                ? "スロット " + slot + " のカテゴリを外しました"
+                : "スロット " + slot + " のカテゴリを「" + updated.getCategory() + "」にしました"), true);
+        return 1;
+    }
+
+    private static int showStats(CommandContext<CommandSourceStack> ctx, int days) {
+        String shopName = StringArgumentType.getString(ctx, "shopName");
+        ShopLog.Stats st = ShopLog.stats(ctx.getSource().getServer(), shopName, days);
+        String period = days == 1 ? "今日" : days == 7 ? "直近7日" : "全期間";
+        CommandSourceStack src = ctx.getSource();
+        src.sendSuccess(() -> Component.literal("ショップ '" + shopName + "' の集計（" + period + "）: 購入 " + st.buys()
+                + " 件 / 買い取り " + st.sells() + " 件 / お客さん " + st.players() + " 人").withStyle(net.minecraft.ChatFormatting.GOLD), false);
+        sendTop(src, "よく売れた商品", st.topBought(), "個");
+        sendTop(src, "よく買い取った商品", st.topSold(), "個");
+        sendTop(src, "よく来るお客さん", st.topPlayers(), "回");
+        return st.buys() + st.sells();
+    }
+
+    private static void sendTop(CommandSourceStack src, String title, List<java.util.Map.Entry<String, Integer>> list, String unit) {
+        if (list.isEmpty()) return;
+        src.sendSuccess(() -> Component.literal(" " + title + ":").withStyle(net.minecraft.ChatFormatting.YELLOW), false);
+        for (int i = 0; i < list.size(); i++) {
+            var e = list.get(i);
+            String line = "  " + (i + 1) + ". " + e.getKey() + " … " + e.getValue() + unit;
+            src.sendSuccess(() -> Component.literal(line), false);
+        }
+    }
+
+    private static int showLog(CommandContext<CommandSourceStack> ctx, int count, String player) {
+        String shopName = StringArgumentType.getString(ctx, "shopName");
+        List<String[]> rows = ShopLog.recent(ctx.getSource().getServer(), shopName, count, player);
+        if (rows.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.literal("ショップ '" + shopName + "' の記録はありません"), false);
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("ショップ '" + shopName + "' の記録（新しい順 " + rows.size() + "件）:"), false);
+        for (String[] c : rows) {
+            // 日時 種類 プレイヤー UUID スロット アイテム 支払い
+            String line = c[0].substring(5, 16) + " " + c[1] + " " + c[2] + " " + c[5] + "（" + c[6] + "）";
+            ctx.getSource().sendSuccess(() -> Component.literal(line), false);
+        }
+        return rows.size();
     }
 
     private static int setLimit(CommandContext<CommandSourceStack> ctx) {

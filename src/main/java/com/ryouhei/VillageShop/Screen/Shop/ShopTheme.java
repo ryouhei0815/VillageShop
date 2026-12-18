@@ -10,7 +10,7 @@ import java.util.Locale;
  * テクスチャは textures/gui/shop/<id>/ に main.png（中央 230x132、商品 12x6）・side.png（プレビュー 64x132 @0,0 / 右パネル 76x132 @68,0）・
  * buttons.png（200x20 の 通常 / ホバー / 押せない）・dialog.png（セリフ枠 200x90 @0,0 / 顔の枠 68x68 @0,96）を置く。
  */
-public enum ShopTheme {
+public enum ShopTheme implements net.minecraft.util.StringRepresentable {
     //        id          表示名               文字       見出し      補足       残りあり   上限       ボタン文字  押せない   選択枠
     WOOD("wood", "木の露店", 0x3A2410, 0x3A2410, 0x5A3A1A, 0x2A6E30, 0xA02020, 0xFFF4DC, 0xA09684, 0xFFE27A),
     VANILLA("vanilla", "バニラ", 0x404040, 0x404040, 0x606060, 0x206080, 0xA02020, 0xFFFFFF, 0xA0A0A0, 0xFFFF00),
@@ -66,6 +66,12 @@ public enum ShopTheme {
     }
 
     public String getId() {
+        return id;
+    }
+
+    /** ブロックの状態（屋台の見た目）に使う名前 */
+    @Override
+    public String getSerializedName() {
         return id;
     }
 

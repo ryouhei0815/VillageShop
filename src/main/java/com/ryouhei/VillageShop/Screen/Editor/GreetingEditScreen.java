@@ -75,7 +75,7 @@ public class GreetingEditScreen extends Screen {
         EditorWidgets.drawPanel(g, left, top, W, H);
         g.drawString(font, "セリフの編集: " + npcName, left + 8, top + 8, 0x404040, false);
         g.drawString(font, "右クリックしたときに、ショップより先に出ます。", left + 8, top + 20, 0x606060, false);
-        g.drawString(font, "改行はそのまま改行、空の行でページが変わります。", left + 8, top + 30, 0x606060, false);
+        g.drawString(font, "改行はそのまま改行、空の行でページ。{name} は相手の名前に。", left + 8, top + 30, 0x606060, false);
         super.render(g, mouseX, mouseY, partialTick);
     }
 

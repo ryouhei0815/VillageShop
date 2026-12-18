@@ -12,8 +12,19 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = Main.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientModEvents {
 
+    /** 屋台のツタの色（バニラのツタは灰色の絵に、その場所の葉の色を付けている） */
+    @SubscribeEvent
+    public static void registerBlockColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> level != null && pos != null
+                        ? net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(level, pos)
+                        : net.minecraft.world.level.FoliageColor.getDefaultColor(),
+                com.ryouhei.VillageShop.Block.ModBlocks.SHOP_STALL.get());
+    }
+
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SHOP_NPC.get(), ShopNpcRenderer::new);
+        event.registerBlockEntityRenderer(com.ryouhei.VillageShop.Block.ModBlocks.SHOP_STALL_BE.get(),
+                com.ryouhei.VillageShop.Block.Client.ShopStallRenderer::new);
     }
 }

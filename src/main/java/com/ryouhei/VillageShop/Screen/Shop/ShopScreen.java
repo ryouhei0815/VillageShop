@@ -77,18 +77,33 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
 
     /** 最後に購入ボタンを押した時刻（吹き出しをお礼のセリフにする） */
     private long lastBuyTime = 0;
+    /** テーマごとの動く演出 */
+    private final ShopEffects effects = new ShopEffects();
+    /** 商品の上のマウスの位置（浮き上がる演出に使う） */
+    private int lastMouseX, lastMouseY;
+    /** ショップ名の看板を出す余白（上に足りないときは出さない） */
+    private static final int SIGN_SPACE = 22;
+
+    /** 最後に購入・買い取りが断られた時刻（店番が残念そうにする） */
+    private long lastFailTime = 0;
+
+    // 検索・カテゴリ・買い取り
+    private net.minecraft.client.gui.components.EditBox searchBox;
+    private Button categoryButton;
+    private Button sellButton;
+    private Button sellAllButton;
 
     // ===== 店番のセリフ（場面ごとにいくつか用意して、ランダムに選ぶ） =====
-    private static final String[] LINES_IDLE = {
+    public static final String[] LINES_IDLE = {
             "何買う？", "いらっしゃい！", "ゆっくり見ていってね", "今日は何にする？",
             "いいもの揃ってるよ", "気になるものはある？", "見るだけでもどうぞ"};
-    private static final String[] LINES_SELECTED = {
+    public static final String[] LINES_SELECTED = {
             "それにする？", "お目が高いね！", "それ、おすすめだよ", "いい買い物だと思うよ", "それ人気なんだ"};
-    private static final String[] LINES_POOR = {
+    public static final String[] LINES_POOR = {
             "お金が足りないみたい…", "ちょっと足りないね", "また貯めてから来てね"};
-    private static final String[] LINES_SOLD_OUT = {
+    public static final String[] LINES_SOLD_OUT = {
             "それはもう売り切れだよ", "それはおひとり様までなんだ", "ごめんね、もう売れないんだ"};
-    private static final String[] LINES_BOUGHT = {
+    public static final String[] LINES_BOUGHT = {
             "まいど！", "毎度あり！", "ありがとね！", "また来てね！", "大事に使ってね"};
     /** 何もしていないときにセリフを変える間隔（ミリ秒） */
     private static final long IDLE_LINE_MS = 6000;
@@ -134,7 +149,8 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         this.leftPos = Math.max(PREVIEW_W + PANEL_GAP + 2, (this.width - totalW) / 2 + PREVIEW_W + PANEL_GAP);
         // 縦は、いちばん背の高い左右のパネルに合わせて中央に寄せる
         // 店番の枠（右パネルの下）があるときは、そのぶんも含めて縦に中央に寄せる
-        this.topPos = Math.max(2, (this.height - imageHeight) / 2);
+        // 上の看板のぶんも含めて縦に中央へ（入らなければ看板はなし）
+        this.topPos = Math.max(2, (this.height - imageHeight + SIGN_SPACE) / 2);
 
         Player player = Minecraft.getInstance().player;
         // 編集ボタンは、編集できる人（OP かどうかはサーバーが判定して送ってくる）がクリエイティブのときだけ
@@ -142,6 +158,25 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             addRenderableWidget(new ThemedButton(leftPos + imageWidth - 36, topPos + 3, 32, 12, Component.literal("編集"), b ->
                     NetworkHandler.sendToServer(new RequestShopEditorPacket(ClientShopData.getCurrentShopName(), -1, ClientShopData.getNpcId())), null, ClientShopData::getTheme));
         }
+
+        // 検索と、カテゴリの切り替え（商品の枠の上の列）
+        searchBox = new net.minecraft.client.gui.components.EditBox(font, leftPos + imageWidth - 168, topPos + 3, 70, 12,
+                Component.literal("検索"));
+        searchBox.setHint(Component.literal("検索").withStyle(ChatFormatting.DARK_GRAY));
+        searchBox.setMaxLength(32);
+        searchBox.setResponder(q -> ClientShopData.setFilter(q, ClientShopData.getFilterCategory()));
+        addRenderableWidget(searchBox);
+        categoryButton = addRenderableWidget(new ThemedButton(leftPos + imageWidth - 96, topPos + 3, 58, 12,
+                Component.literal("すべて"), b -> cycleCategory(),
+                Tooltip.create(Component.literal("カテゴリで絞り込みます（クリックで次へ）")), ClientShopData::getTheme));
+
+        // 買い取り（選んだ商品の説明の右下）
+        int sx = leftPos + imageWidth - INFO_X - 4 - 92, sy = topPos + INFO_Y + INFO_H - 16;
+        sellButton = addRenderableWidget(new ThemedButton(sx, sy, 44, 12, Component.literal("1回売る"), b -> sellSelected(1),
+                Tooltip.create(Component.literal("この商品を、販売数ぶん1回お店に売ります")), ClientShopData::getTheme));
+        sellAllButton = addRenderableWidget(new ThemedButton(sx + 48, sy, 44, 12, Component.literal("全部売る"),
+                b -> sellSelected(ShopTransaction.BUY_MAX),
+                Tooltip.create(Component.literal("持っている分を全部お店に売ります")), ClientShopData::getTheme));
 
         int px = panelX();
         int py = panelY();
@@ -172,9 +207,30 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
     }
 
     private void buySelected(int times) {
-        lastBuyTime = net.minecraft.Util.getMillis();
         if (selectedSlot < 0 || ClientShopData.getShopItemAtSlot(selectedSlot).isEmpty()) return;
         NetworkHandler.sendToServer(new BuyItemPacket(selectedSlot, ClientShopData.getCurrentShopName(), times));
+    }
+
+    /** サーバーから購入・買い取りの結果が届いた（成功ならお礼とおじぎ、失敗なら残念そうに） */
+    public void onPurchaseResult(boolean success) {
+        long now = net.minecraft.Util.getMillis();
+        if (success) lastBuyTime = now;
+        else lastFailTime = now;
+    }
+
+    private void sellSelected(int times) {
+        if (selectedSlot < 0 || ClientShopData.getShopItemAtSlot(selectedSlot).isEmpty()) return;
+        NetworkHandler.sendToServer(new com.ryouhei.VillageShop.net.ShopPackets.SellItemPacket(
+                selectedSlot, ClientShopData.getCurrentShopName(), times));
+    }
+
+    /** カテゴリの切り替え（すべて → カテゴリ1 → カテゴリ2 → … → すべて） */
+    private void cycleCategory() {
+        List<String> cats = ClientShopData.getCategories();
+        String cur = ClientShopData.getFilterCategory();
+        int i = cats.indexOf(cur);
+        String next = i + 1 < cats.size() ? cats.get(i + 1) : "";
+        ClientShopData.setFilter(searchBox.getValue(), next);
     }
 
     private void updateButtonStates() {
@@ -193,7 +249,20 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         Player player = Minecraft.getInstance().player;
         int affordable = 0;
         if (hasSelection && player != null) {
-            affordable = Math.min(remaining, selected.get().countAffordable(player, ClientShopData.SCORES, 64));
+            affordable = Math.min(remaining, eff(selected.get()).countAffordable(player, ClientShopData.SCORES, 64));
+        }
+        if (sellButton != null) {
+            boolean canSell = hasSelection && selected.get().canBuyBack();
+            sellButton.visible = canSell;
+            sellAllButton.visible = canSell;
+            int owned = canSell && player != null ? ShopData.countItem(player, selected.get().getBaseItem()) : 0;
+            sellButton.active = canSell && owned >= selected.get().getSellCount();
+            sellAllButton.active = sellButton.active;
+        }
+        if (categoryButton != null) {
+            categoryButton.visible = !ClientShopData.getCategories().isEmpty();
+            String cat = ClientShopData.getFilterCategory();
+            categoryButton.setMessage(Component.literal(cat.isEmpty() ? "すべて" : cat));
         }
         if (buy10Button != null) buy10Button.active = affordable >= 10;
         if (buy64Button != null) buy64Button.active = affordable >= 64;
@@ -203,12 +272,43 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
 
     @Override
     protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
         renderCustomBackground(guiGraphics, leftPos, topPos);
+        int gx = previewX(), gw = panelX() + PANEL_W - gx;
+        effects.render(guiGraphics, ClientShopData.getTheme(), gx + 3, topPos + 3, gw - 6, imageHeight - 6);
+        renderSign(guiGraphics);
         renderShopItems(guiGraphics, leftPos, topPos);
         renderItemInfo(guiGraphics);
         renderSidePanel(guiGraphics);
         renderPreview(guiGraphics, mouseX, mouseY);
         renderShopkeeper(guiGraphics, mouseX, mouseY);
+    }
+
+    // ===================== ショップ名の看板 =====================
+
+    private boolean showSign() {
+        return topPos >= SIGN_SPACE;
+    }
+
+    /** 商品の枠の上に、テーマの枠でショップ名の看板を吊るす */
+    private void renderSign(GuiGraphics g) {
+        if (!showSign()) return;
+        ShopTheme theme = ClientShopData.getTheme();
+        String name = ClientShopData.getCurrentShopName();
+        int w = Math.max(70, font.width(name) + 24), h = 17;
+        int x = leftPos + (imageWidth - w) / 2, y = topPos - h - 4;
+        // 吊るすひも（2本）
+        int rope = 0xFF000000 | (theme.sub & 0xFFFFFF);
+        for (int rx : new int[]{x + 10, x + w - 11}) {
+            g.fill(rx, y + h - 2, rx + 1, topPos + 1, 0xFF2A2A2A);
+            g.fill(rx + 1, y + h - 2, rx + 2, topPos + 1, rope);
+        }
+        g.blitNineSliced(theme.dialog, x, y, w, h, 5, 5, 200, 90, 0, 0);
+        // 両はしに小さな飾り
+        g.fill(x + 3, y + h / 2 - 1, x + 5, y + h / 2 + 1, 0xFF000000 | theme.selection);
+        g.fill(x + w - 5, y + h / 2 - 1, x + w - 3, y + h / 2 + 1, 0xFF000000 | theme.selection);
+        g.drawString(font, name, x + (w - font.width(name)) / 2, y + 5, theme.title, false);
     }
 
     // ===================== 店番（クリックした NPC） =====================
@@ -248,7 +348,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             pitch += 25F * net.minecraft.util.Mth.sin(sinceBuy * (float) Math.PI);
         }
         if (npc instanceof net.minecraft.world.entity.npc.AbstractVillager villager
-                && (situation.startsWith("poor") || situation.startsWith("soldout"))
+                && (situation.startsWith("poor") || situation.startsWith("soldout") || situation.startsWith("failed"))
                 && !situation.equals(shookFor)) {
             villager.setUnhappyCounter(40);   // 村人のいつもの「首を横に振る」動き
             shookFor = situation;
@@ -263,6 +363,17 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         renderSpeechBubble(g, bx + KEEPER_W / 2, headTop - 2);
     }
 
+    /** 自分が実際に払う価格（村の英雄のセール対象なら値引き後） */
+    private static ShopData eff(ShopData d) {
+        return d.forPlayer(Minecraft.getInstance().player);
+    }
+
+    /** このショップで設定された店番のセリフ（なければ既定のセリフ） */
+    private static String[] keeperLines(String situation, String[] defaults) {
+        List<String> custom = ClientShopData.getKeeperLines(situation);
+        return custom.isEmpty() ? defaults : custom.toArray(new String[0]);
+    }
+
     /** 村人が首を振ったときの場面（同じ場面で何度も振らない） */
     private String shookFor = "";
 
@@ -274,16 +385,20 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         long now = net.minecraft.Util.getMillis();
         Optional<ShopData> selected = selectedSlot >= 0 ? ClientShopData.getShopItemAtSlot(selectedSlot) : Optional.empty();
         Player player = Minecraft.getInstance().player;
-        if (now - lastBuyTime < 2500) {
-            lines = LINES_BOUGHT; situation = "bought" + lastBuyTime; color = 0xC04010;
-        } else if (selected.isPresent() && ClientShopData.getRemaining(selected.get()) <= 0) {
-            lines = LINES_SOLD_OUT; situation = "soldout" + selectedSlot; color = 0xA02020;
-        } else if (selected.isPresent() && player != null && !selected.get().canAfford(player, ClientShopData.SCORES)) {
-            lines = LINES_POOR; situation = "poor" + selectedSlot; color = 0xA02020;
+        boolean soldOut = selected.isPresent() && ClientShopData.getRemaining(selected.get()) <= 0;
+        if (now - lastBuyTime < 2500 && lastBuyTime >= lastFailTime) {
+            lines = keeperLines("bought", LINES_BOUGHT); situation = "bought" + lastBuyTime; color = 0xC04010;
+        } else if (now - lastFailTime < 2500) {
+            lines = soldOut ? keeperLines("soldout", LINES_SOLD_OUT) : keeperLines("poor", LINES_POOR);
+            situation = "failed" + lastFailTime; color = 0xA02020;
+        } else if (soldOut) {
+            lines = keeperLines("soldout", LINES_SOLD_OUT); situation = "soldout" + selectedSlot; color = 0xA02020;
+        } else if (selected.isPresent() && player != null && !eff(selected.get()).canAfford(player, ClientShopData.SCORES)) {
+            lines = keeperLines("poor", LINES_POOR); situation = "poor" + selectedSlot; color = 0xA02020;
         } else if (selected.isPresent()) {
-            lines = LINES_SELECTED; situation = "selected" + selectedSlot;
+            lines = keeperLines("selected", LINES_SELECTED); situation = "selected" + selectedSlot;
         } else {
-            lines = LINES_IDLE; situation = "idle";
+            lines = keeperLines("idle", LINES_IDLE); situation = "idle";
         }
         boolean idleTimeout = situation.equals("idle") && now - lineSince > IDLE_LINE_MS;
         if (!situation.equals(lineSituation) || idleTimeout) {
@@ -301,7 +416,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
 
     /** 吹き出し（下の先 = tipX, tipY が NPC の頭を指す。箱はその上。横にはみ出しても画面内に収める） */
     private void renderSpeechBubble(GuiGraphics g, int tipX, int tipY) {
-        String text = currentLine;
+        String text = GreetingScreen.withPlayerName(currentLine);
         int w = font.width(text) + 12, h = 15;
         // 左は店番の枠より外に出さない（商品にかぶらないように）。長いセリフは右にはみ出す
         int x = Math.max(panelX(), Math.min(tipX - w / 2, this.width - w - 2));
@@ -349,6 +464,30 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         return !stack.isEmpty() && Mob.getEquipmentSlotForItem(stack).getType() == EquipmentSlot.Type.ARMOR;
     }
 
+    /** 落ちているアイテムのように、くるくる回りながらゆっくり上下するアイテムを描く（cx, cy = 真ん中） */
+    private void renderSpinningItem(GuiGraphics g, ItemStack stack, int cx, int cy) {
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.resources.model.BakedModel model =
+                mc.getItemRenderer().getModel(stack, mc.level, mc.player, 0);
+        boolean block = model.isGui3d();
+        float t = (net.minecraft.Util.getMillis() % 3_600_000L) / 1000F;
+        float size = block ? 140F : 92F;   // GROUND 表示はブロック 1/4・アイテム 1/2 の大きさになる
+        g.flush();
+        g.pose().pushPose();
+        g.pose().translate(cx, cy + net.minecraft.util.Mth.sin(t * 2F) * 3F, 150);
+        g.pose().mulPoseMatrix(new org.joml.Matrix4f().scaling(1F, -1F, 1F));
+        g.pose().scale(size, size, size);
+        g.pose().mulPose(com.mojang.math.Axis.XP.rotationDegrees(block ? 20F : 8F));
+        g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(t * 72F % 360F));   // 5秒で1回転
+        g.pose().translate(0, block ? -0.1875F : -0.125F, 0);   // GROUND 表示の持ち上げを打ち消して真ん中で回す
+        com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
+        mc.getItemRenderer().render(stack, net.minecraft.world.item.ItemDisplayContext.GROUND, false, g.pose(), g.bufferSource(),
+                net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, model);
+        g.flush();
+        g.pose().popPose();
+    }
+
     private void renderPreview(GuiGraphics g, int mouseX, int mouseY) {
         int x = previewX();
         int y = topPos;
@@ -387,13 +526,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
                 player.getInventory().armor.set(armorIndex, original);
             }
         } else {
-            // アイテムを大きく表示
-            float scale = 3.0F;
-            g.pose().pushPose();
-            g.pose().translate(cx - 8 * scale, y + 60, 100);
-            g.pose().scale(scale, scale, scale);
-            g.renderItem(stack, 0, 0);
-            g.pose().popPose();
+            renderSpinningItem(g, stack, cx, y + 92);
         }
 
         // 名前（2行まで）
@@ -422,14 +555,32 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             // 購入上限に達したものは灰色、買えないものは赤くする
             if (ClientShopData.getRemaining(shopData) <= 0) {
                 guiGraphics.fill(slotX, slotY, slotX + 16, slotY + 16, 0x90404040);
-            } else if (player != null && !shopData.canAfford(player, ClientShopData.SCORES)) {
+            } else if (player != null && !eff(shopData).canAfford(player, ClientShopData.SCORES)) {
                 guiGraphics.fill(slotX, slotY, slotX + 16, slotY + 16, 0x60FF0000);
             }
 
             ItemStack itemStack = shopData.getItemStack();
-            guiGraphics.renderItem(itemStack, slotX, slotY);
-            guiGraphics.renderItemDecorations(this.font, itemStack, slotX, slotY,
-                    shopData.getSellCount() > 1 ? String.valueOf(shopData.getSellCount()) : null);
+            boolean hovered = lastMouseX >= slotX - 1 && lastMouseX < slotX + 17 && lastMouseY >= slotY - 1 && lastMouseY < slotY + 17;
+            int glow = ClientShopData.getTheme().selection;
+            if (hovered) {
+                // マウスを乗せた商品：少し浮き上がって大きくなり、ふちが光る
+                float pulse = 0.6f + 0.4f * net.minecraft.util.Mth.sin(net.minecraft.Util.getMillis() / 150f);
+                int a = (int) (pulse * 160);
+                guiGraphics.fill(slotX - 1, slotY - 1, slotX + 17, slotY + 17, (a / 3 << 24) | glow);
+                guiGraphics.renderOutline(slotX - 1, slotY - 1, 18, 18, (a << 24) | glow);
+                guiGraphics.pose().pushPose();
+                guiGraphics.pose().translate(slotX + 8, slotY + 7, 100);   // まわりの商品より手前
+                guiGraphics.pose().scale(1.2f, 1.2f, 1f);
+                guiGraphics.pose().translate(-8, -8, 0);
+                guiGraphics.renderItem(itemStack, 0, 0);
+                guiGraphics.renderItemDecorations(this.font, itemStack, 0, 0,
+                        shopData.getSellCount() > 1 ? String.valueOf(shopData.getSellCount()) : null);
+                guiGraphics.pose().popPose();
+            } else {
+                guiGraphics.renderItem(itemStack, slotX, slotY);
+                guiGraphics.renderItemDecorations(this.font, itemStack, slotX, slotY,
+                        shopData.getSellCount() > 1 ? String.valueOf(shopData.getSellCount()) : null);
+            }
 
             // コスト（最大4つ）を小さく表示
             List<ShopCost> costs = shopData.getCosts();
@@ -438,11 +589,17 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
                         slotX + COST_ICON_POS[c][0], slotY + COST_ICON_POS[c][1], 0.4f);
             }
 
-            // 選択中
+            // 選択中：ふちがゆっくり明滅し、四隅がきらっと光る
             if (ClientShopData.toGlobalSlot(i) == selectedSlot) {
+                float t = net.minecraft.Util.getMillis() / 1000f;
+                int a = (int) ((0.7f + 0.3f * net.minecraft.util.Mth.sin(t * 4f)) * 255);
                 guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(0, 0, 300);
-                guiGraphics.renderOutline(slotX - 1, slotY - 1, 18, 18, 0xFF000000 | ClientShopData.getTheme().selection);
+                guiGraphics.renderOutline(slotX - 1, slotY - 1, 18, 18, (a << 24) | glow);
+                guiGraphics.renderOutline(slotX - 2, slotY - 2, 20, 20, ((a / 3) << 24) | glow);
+                int sp = (int) ((t * 2) % 4);   // 四隅を順番に光らせる
+                int[][] corners = {{slotX - 2, slotY - 2}, {slotX + 17, slotY - 2}, {slotX + 17, slotY + 17}, {slotX - 2, slotY + 17}};
+                guiGraphics.fill(corners[sp][0], corners[sp][1], corners[sp][0] + 1, corners[sp][1] + 1, 0xFFFFFFFF);
                 guiGraphics.pose().popPose();
             }
         }
@@ -462,27 +619,51 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         String name = d.getBaseItem().getHoverName().getString() + " ×" + d.getSellCount();
         g.drawString(font, font.plainSubstrByWidth(name, w - 20), x + 20, y + 4, 0xFFFFFF, true);
 
-        List<ShopCost> costs = d.getCosts();
+        List<ShopCost> costs = eff(d).getCosts();
+        int discount = d.discountPercent(Minecraft.getInstance().player);
         String price;
         if (costs.isEmpty()) {
             price = "価格: 無料";
         } else {
-            StringBuilder sb = new StringBuilder("価格: ");
+            StringBuilder sb = new StringBuilder(discount > 0 ? "英雄割" + discount + "%: " : "価格: ");
             for (int i = 0; i < costs.size(); i++) {
                 if (i > 0) sb.append(d.requiresAllCosts() ? " + " : " / ");
                 sb.append(costs.get(i).getDescription());
             }
             price = sb.toString();
         }
-        List<FormattedCharSequence> lines = font.split(Component.literal(price), w);
-        int ly = y + 20;
-        for (int i = 0; i < lines.size() && i < 2; i++, ly += 10) {
-            g.drawString(font, lines.get(i), x, ly, 0xFFE070, true);
-        }
+        g.drawString(font, font.plainSubstrByWidth(price, w), x, y + 17, 0xFFE070, true);
+
+        // 購入上限と在庫
+        StringBuilder status = new StringBuilder();
+        boolean empty = false;
         if (d.hasLimit()) {
-            int remaining = ClientShopData.getRemaining(d);
-            g.drawString(font, "購入上限: 残り " + remaining + " / " + d.getLimit() + " 回", x, ly,
-                    remaining > 0 ? 0x80E0FF : 0xFF7070, true);
+            int left = d.getRemaining(ClientShopData.getPurchased(d.getSlotNo()));
+            status.append("上限 残り").append(left).append("/").append(d.getLimit()).append("回");
+            empty |= left <= 0;
+        }
+        int stockLeft = ClientShopData.getStockLeft(d.getSlotNo());
+        if (stockLeft >= 0) {
+            if (status.length() > 0) status.append("  ");
+            status.append("在庫 ").append(stockLeft).append("/").append(d.getStock());
+            long restock = ClientShopData.getRestockIn(d.getSlotNo());
+            if (restock >= 0) status.append("（補充まで ").append(ShopTransaction.formatDuration(restock)).append("）");
+            empty |= stockLeft <= 0;
+        }
+        if (status.length() > 0) {
+            g.drawString(font, font.plainSubstrByWidth(status.toString(), w), x, y + 28, empty ? 0xFF7070 : 0x80E0FF, true);
+        }
+
+        // 買い取り
+        if (d.canBuyBack()) {
+            StringBuilder sb = new StringBuilder("買い取り: ");
+            List<ShopCost> rewards = d.getBuybackRewards();
+            if (rewards.isEmpty()) sb.append("なし");
+            for (int i = 0; i < rewards.size(); i++) {
+                if (i > 0) sb.append(" + ");
+                sb.append(rewards.get(i).getDescription());
+            }
+            g.drawString(font, font.plainSubstrByWidth(sb.toString(), w - 96), x, y + 41, 0xA0FFA0, true);
         }
     }
 
@@ -547,7 +728,9 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
 
         Optional<ShopData> hovered = hoveredShopData(mouseX, mouseY);
         if (hovered.isEmpty()) return;
-        ShopData shopData = hovered.get();
+        ShopData original = hovered.get();
+        ShopData shopData = eff(original);   // 村の英雄のセール対象なら値引き後の価格
+        int discount = original.discountPercent(player);
 
         boolean canAfford = shopData.canAfford(player, ClientShopData.SCORES);
         int remaining = ClientShopData.getRemaining(shopData);
@@ -557,6 +740,13 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
                 .append(Component.literal(shopData.getCosts().size() <= 1 ? "" :
                         (shopData.requiresAllCosts() ? "(すべて必要)" : "(いずれか1つ)")).withStyle(ChatFormatting.GRAY)));
 
+        if (discount > 0) {
+            price.add(Component.literal(" 村の英雄の割引 " + discount + "%（元の価格: " + original.getCurrencyInfo() + "）")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+        } else if (original.hasHeroSale()) {
+            price.add(Component.literal(" 村の英雄の効果があると、レベル1ごとに" + ShopData.HERO_DISCOUNT_PER_LEVEL + "%引き")
+                    .withStyle(ChatFormatting.DARK_PURPLE));
+        }
         if (shopData.getCosts().isEmpty()) {
             price.add(Component.literal(" 無料").withStyle(ChatFormatting.YELLOW));
         }
@@ -569,7 +759,17 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             price.add(Component.literal("購入上限: 残り " + remaining + " / " + shopData.getLimit() + " 回")
                     .withStyle(remaining > 0 ? ChatFormatting.AQUA : ChatFormatting.RED));
         }
-        if (remaining <= 0) {
+        int stockLeft = ClientShopData.getStockLeft(shopData.getSlotNo());
+        if (stockLeft >= 0) {
+            price.add(Component.literal("在庫: 残り " + stockLeft + " / " + shopData.getStock() + " 回（みんなで共通）")
+                    .withStyle(stockLeft > 0 ? ChatFormatting.AQUA : ChatFormatting.RED));
+        }
+        if (shopData.canBuyBack()) {
+            price.add(Component.literal("買い取りあり（" + shopData.getBuybackRate() + "%）").withStyle(ChatFormatting.GREEN));
+        }
+        if (stockLeft == 0) {
+            price.add(Component.literal("売り切れです").withStyle(ChatFormatting.RED));
+        } else if (remaining <= 0) {
             price.add(Component.literal("購入上限に達しています").withStyle(ChatFormatting.RED));
         } else {
             price.add(Component.literal(canAfford ? "購入可能" : "金額不足")
@@ -599,7 +799,10 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
 
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.drawString(this.font, ClientShopData.getCurrentShopName(), this.titleLabelX, this.titleLabelY, ClientShopData.getTheme().title, false);
+        // ショップ名は上の看板に出す（看板を出せないほど画面が低いときだけ、ここに出す）
+        if (showSign()) return;
+        String name = font.plainSubstrByWidth(ClientShopData.getCurrentShopName(), imageWidth - 168 - this.titleLabelX - 4);
+        guiGraphics.drawString(this.font, name, this.titleLabelX, this.titleLabelY, ClientShopData.getTheme().title, false);
     }
 
     // ===================== 入力 =====================
@@ -614,14 +817,14 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             }
         }
 
+        this.setFocused(null);   // 検索欄の外をクリックしたら入力を終える
         if (button == 0) {
             for (int i = 0; i < VISIBLE_SLOTS; i++) {
                 Slot slot = menu.slots.get(i);
-                if (isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY) && slot.isActive()) {
+                if (isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) {
                     if (ClientShopData.getShopItemOnPage(i).isPresent()) {
                         int global = ClientShopData.toGlobalSlot(i);
                         if (Screen.hasShiftDown()) {
-                            lastBuyTime = net.minecraft.Util.getMillis();
                             NetworkHandler.sendToServer(new BuyItemPacket(global, ClientShopData.getCurrentShopName(), 1));
                         }
                         selectedSlot = global;
@@ -632,6 +835,15 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             }
         }
         return false;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // 検索欄に入力中は、E キーなどで画面を閉じない（Esc だけは閉じる）
+        if (searchBox != null && searchBox.isFocused() && keyCode != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            return searchBox.keyPressed(keyCode, scanCode, modifiers) || searchBox.canConsumeInput();
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

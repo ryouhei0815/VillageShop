@@ -1,0 +1,2344 @@
+{
+ "variants": {
+  "facing=north,part=front_left_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=vanilla": {
+   "model": "village_shop:block/stall/vanilla_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=wood": {
+   "model": "village_shop:block/stall/wood_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=luxury": {
+   "model": "village_shop:block/stall/luxury_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=stone": {
+   "model": "village_shop:block/stall/stone_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=cherry": {
+   "model": "village_shop:block/stall/cherry_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=nether": {
+   "model": "village_shop:block/stall/nether_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=purpur": {
+   "model": "village_shop:block/stall/purpur_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=copper": {
+   "model": "village_shop:block/stall/copper_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=jungle": {
+   "model": "village_shop:block/stall/jungle_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=desert": {
+   "model": "village_shop:block/stall/desert_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=cave": {
+   "model": "village_shop:block/stall/cave_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=ancient": {
+   "model": "village_shop:block/stall/ancient_back_right_2",
+   "y": 270
+  },
+  "facing=north,part=front_left_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_0"
+  },
+  "facing=east,part=front_left_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_0",
+   "y": 90
+  },
+  "facing=south,part=front_left_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_0",
+   "y": 180
+  },
+  "facing=west,part=front_left_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_0",
+   "y": 270
+  },
+  "facing=north,part=front_right_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_0"
+  },
+  "facing=east,part=front_right_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_0",
+   "y": 90
+  },
+  "facing=south,part=front_right_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_0",
+   "y": 180
+  },
+  "facing=west,part=front_right_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_0",
+   "y": 270
+  },
+  "facing=north,part=back_left_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_0"
+  },
+  "facing=east,part=back_left_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_0",
+   "y": 90
+  },
+  "facing=south,part=back_left_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_0",
+   "y": 180
+  },
+  "facing=west,part=back_left_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_0",
+   "y": 270
+  },
+  "facing=north,part=back_right_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_0"
+  },
+  "facing=east,part=back_right_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_0",
+   "y": 90
+  },
+  "facing=south,part=back_right_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_0",
+   "y": 180
+  },
+  "facing=west,part=back_right_0,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_0",
+   "y": 270
+  },
+  "facing=north,part=front_left_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_1"
+  },
+  "facing=east,part=front_left_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_1",
+   "y": 90
+  },
+  "facing=south,part=front_left_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_1",
+   "y": 180
+  },
+  "facing=west,part=front_left_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_1",
+   "y": 270
+  },
+  "facing=north,part=front_right_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_1"
+  },
+  "facing=east,part=front_right_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_1",
+   "y": 90
+  },
+  "facing=south,part=front_right_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_1",
+   "y": 180
+  },
+  "facing=west,part=front_right_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_1",
+   "y": 270
+  },
+  "facing=north,part=back_left_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_1"
+  },
+  "facing=east,part=back_left_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_1",
+   "y": 90
+  },
+  "facing=south,part=back_left_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_1",
+   "y": 180
+  },
+  "facing=west,part=back_left_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_1",
+   "y": 270
+  },
+  "facing=north,part=back_right_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_1"
+  },
+  "facing=east,part=back_right_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_1",
+   "y": 90
+  },
+  "facing=south,part=back_right_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_1",
+   "y": 180
+  },
+  "facing=west,part=back_right_1,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_1",
+   "y": 270
+  },
+  "facing=north,part=front_left_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_2"
+  },
+  "facing=east,part=front_left_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_2",
+   "y": 90
+  },
+  "facing=south,part=front_left_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_2",
+   "y": 180
+  },
+  "facing=west,part=front_left_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_left_2",
+   "y": 270
+  },
+  "facing=north,part=front_right_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_2"
+  },
+  "facing=east,part=front_right_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_2",
+   "y": 90
+  },
+  "facing=south,part=front_right_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_2",
+   "y": 180
+  },
+  "facing=west,part=front_right_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_front_right_2",
+   "y": 270
+  },
+  "facing=north,part=back_left_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_2"
+  },
+  "facing=east,part=back_left_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_2",
+   "y": 90
+  },
+  "facing=south,part=back_left_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_2",
+   "y": 180
+  },
+  "facing=west,part=back_left_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_left_2",
+   "y": 270
+  },
+  "facing=north,part=back_right_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_2"
+  },
+  "facing=east,part=back_right_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_2",
+   "y": 90
+  },
+  "facing=south,part=back_right_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_2",
+   "y": 180
+  },
+  "facing=west,part=back_right_2,theme=ocean": {
+   "model": "village_shop:block/stall/ocean_back_right_2",
+   "y": 270
+  }
+ }
+}
