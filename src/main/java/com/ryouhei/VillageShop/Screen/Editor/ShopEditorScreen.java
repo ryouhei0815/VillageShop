@@ -104,6 +104,9 @@ public class ShopEditorScreen extends Screen {
     private Button tradeButton;
     /** ページの名前（カテゴリ）。入力を終えたとき（Enter・ページ移動・保存・画面を閉じる）に送る */
     private EditBox pageNameBox;
+    /** お客さんに見せる名前（表示名）。送るのはページの名前と同じとき */
+    private EditBox displayNameBox;
+    private String displayName = "";
     private CompoundTag pageNames = new CompoundTag();
     /** 店番のセリフ（このショップの設定。空の場面は既定のセリフ） */
     private CompoundTag keeperLines = new CompoundTag();
@@ -174,10 +177,20 @@ public class ShopEditorScreen extends Screen {
         NetworkHandler.sendToServer(new com.ryouhei.VillageShop.net.ShopPackets.SetPageNamePacket(shopName, page, name));
     }
 
+    /** 表示名が変わっていたらサーバーに送る */
+    private void sendDisplayName() {
+        if (displayNameBox == null) return;
+        String name = displayNameBox.getValue().strip();
+        if (name.equals(displayName)) return;
+        displayName = name;
+        NetworkHandler.sendToServer(new com.ryouhei.VillageShop.net.ShopPackets.SetDisplayNamePacket(shopName, name));
+    }
+
     /** 画面を閉じた・別の画面に変わった */
     @Override
     public void removed() {
         sendPageName();
+        sendDisplayName();
         super.removed();
     }
 
@@ -188,6 +201,13 @@ public class ShopEditorScreen extends Screen {
             sendPageName();
             setFocused(null);
             setStatus("ページの名前を保存しました", ChatFormatting.DARK_GREEN);
+            return true;
+        }
+        if (displayNameBox != null && displayNameBox.isFocused()
+                && (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+            sendDisplayName();
+            setFocused(null);
+            setStatus("表示名を保存しました", ChatFormatting.DARK_GREEN);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -225,6 +245,10 @@ public class ShopEditorScreen extends Screen {
         this.objectives = new ArrayList<>(objectives);
         this.theme = ShopTheme.byId(data.getString("theme"));
         this.listLayout = data.getBoolean("listLayout");
+        // 入力の途中でなければ、届いた表示名に合わせる
+        String newName = data.getString("displayName");
+        if (displayNameBox != null && displayNameBox.getValue().strip().equals(displayName)) displayNameBox.setValue(newName);
+        this.displayName = newName;
         this.keeperLines = data.getCompound("keeperLines").copy();
         this.pageNames = data.getCompound("pageNames").copy();
         // スロット保存のあとの更新では NPC の情報は来ないので、来たときだけ書き換える
@@ -393,6 +417,16 @@ public class ShopEditorScreen extends Screen {
                 .tooltip(Tooltip.create(Component.literal("購入のみ: プレイヤーは買うだけ\n購入と売却: 買うことも、お店に売ることもできる\n売却のみ: プレイヤーはお店に売るだけ")))
                 .build());
 
+        // お客さんに見せる名前
+        String shown = displayNameBox != null ? displayNameBox.getValue() : displayName;
+        displayNameBox = new EditBox(font, px + 40, top + 3, 194, 11, Component.literal("表示名"));
+        displayNameBox.setMaxLength(com.ryouhei.VillageShop.Data.ShopData.ServerShopData.MAX_DISPLAY_NAME);
+        displayNameBox.setHint(Component.literal("空ならショップ名").withStyle(ChatFormatting.DARK_GRAY));
+        displayNameBox.setTooltip(Tooltip.create(Component.literal("ショップ画面の看板と屋台の屋根に出る名前。\n色は &6（金）&a（緑）&c（赤）&l（太字）のように、文字の前に付けます")));
+        displayNameBox.setValue(shown);
+        displayNameBox.moveCursorToStart();
+        addRenderableWidget(displayNameBox);
+
         // ページの名前（カテゴリ）
         String typed = pageNameBox != null ? pageNameBox.getValue() : pageNames.getString(String.valueOf(page));
         pageNameBox = new EditBox(font, left + GRID_X + COLS * CELL - 91, top + 5, 90, 12, Component.literal("ページの名前"));
@@ -557,6 +591,7 @@ public class ShopEditorScreen extends Screen {
         int stock = parse(stockStr, 0, 0, ShopData.MAX_STOCK);
         int restock = parse(restockStr, 0, 0, ShopData.MAX_RESTOCK_MINUTES);
         sendPageName();
+        sendDisplayName();
         int buyback = editTrade == ShopData.TradeMode.BUY ? 0 : parse(buybackStr, editTrade.defaultRate(), 1, 100);
         ShopData data = new ShopData(editSell, sellCount, costs, editAll, selectedSlot, limit, stock, restock, buyback, categoryStr, editHeroSale, editTrade == ShopData.TradeMode.SELL)
                 .keepUnknown(entries[selectedSlot])   // 新しい版の設定を消さない
@@ -758,6 +793,7 @@ public class ShopEditorScreen extends Screen {
         String pageText = (page + 1) + "/" + pageCount();
         g.drawString(font, pageText, px + 143 - font.width(pageText) / 2, top + 19, 0x404040, false);
 
+        g.drawString(font, "表示名", px, top + 5, 0x404040, false);
         g.drawString(font, "販売", px, top + SELL_Y + 5, 0x404040, false);
         drawItemField(g, px + 40, top + SELL_Y, editSell, focusedField == 0);
         g.drawString(font, "×", px + 59, top + SELL_Y + 5, 0x404040, false);

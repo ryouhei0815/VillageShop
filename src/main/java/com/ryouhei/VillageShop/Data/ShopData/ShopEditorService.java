@@ -165,6 +165,18 @@ public class ShopEditorService {
         NetworkHandler.sendToPlayer(new OpenShopEditorPacket(shop.getDataTag(), getObjectiveNames(player)), player);
     }
 
+    /** エディタから表示名を変更。編集画面を閉じるときにも届くので、画面は開き直さない */
+    public static void setDisplayName(ServerPlayer player, String shopName, String name) {
+        if (!canEdit(player)) {
+            player.sendSystemMessage(Component.literal("権限がありません").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!isValidName(shopName)) return;
+        ServerShopData shop = ShopDataManager.getInstance().getOrCreateShop(shopName);
+        shop.setDisplayName(name);
+        shop.syncToAllPlayers();
+    }
+
     /** エディタからページの名前（カテゴリ）を変更。編集画面を閉じるときにも届くので、画面は開き直さない */
     public static void setPageName(ServerPlayer player, String shopName, int page, String name) {
         if (!canEdit(player)) {

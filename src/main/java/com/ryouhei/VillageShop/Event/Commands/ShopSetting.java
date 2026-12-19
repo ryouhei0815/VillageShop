@@ -470,6 +470,10 @@ public class ShopSetting {
                                         .then(keeperNode())
                                         .then(needNode())
                                         .then(runNode())
+                                        .then(Commands.literal("name")
+                                                .executes(ctx -> setDisplayName(ctx, ""))
+                                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                                        .executes(ctx -> setDisplayName(ctx, StringArgumentType.getString(ctx, "name")))))
                                         .then(Commands.literal("layout")
                                                 .then(Commands.literal("grid").executes(ctx -> setLayout(ctx, false)))
                                                 .then(Commands.literal("list").executes(ctx -> setLayout(ctx, true))))
@@ -892,6 +896,19 @@ public class ShopSetting {
         shop.syncToAllPlayers();
         ctx.getSource().sendSuccess(() -> Component.literal("スロット " + slot + "  購入条件: " + describeNeed(x)
                 + "  コマンド: " + (x.commands().isEmpty() ? "なし" : "/" + String.join(" , /", x.commands()))), true);
+        return 1;
+    }
+
+    private static int setDisplayName(CommandContext<CommandSourceStack> ctx, String name) {
+        if (name.strip().length() > ServerShopData.MAX_DISPLAY_NAME) {
+            ctx.getSource().sendFailure(Component.literal("表示名は" + ServerShopData.MAX_DISPLAY_NAME + "文字までです（色の記号も数えます）"));
+            return 0;
+        }
+        ServerShopData shop = shop(ctx);
+        shop.setDisplayName(name);
+        shop.syncToAllPlayers();
+        ctx.getSource().sendSuccess(() -> Component.literal("ショップ '" + shop.getShopName() + "' の表示名を"
+                + (shop.getDisplayName().isEmpty() ? "外しました" : "「" + shop.getShownName() + "§r」にしました")), true);
         return 1;
     }
 

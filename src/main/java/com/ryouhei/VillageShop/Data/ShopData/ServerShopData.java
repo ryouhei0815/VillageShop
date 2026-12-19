@@ -46,6 +46,9 @@ public class ServerShopData {
     private String theme = ShopTheme.DEFAULT.getId();
     /** 購入画面の商品の並べ方（true = 縦のリスト、false = マス目） */
     private boolean listLayout = false;
+    /** お客さんに見せる名前（入力したまま。色は &6 の形。空ならショップ名をそのまま見せる） */
+    private String displayName = "";
+    public static final int MAX_DISPLAY_NAME = 40;
     private Path shopDataPath;
     private boolean isInitialized = false;
 
@@ -75,6 +78,7 @@ public class ServerShopData {
         pageNames = new CompoundTag();
         theme = ShopTheme.DEFAULT.getId();
         listLayout = false;
+        displayName = "";
 
         try {
             if (Files.exists(shopDataPath)) {
@@ -95,6 +99,7 @@ public class ServerShopData {
                 readPurchases(root.getCompound("purchases"));
                 if (root.contains("theme")) theme = ShopTheme.byId(root.getString("theme")).getId();
                 listLayout = root.getBoolean("listLayout");
+                displayName = root.getString("displayName");
                 readStock(root.getCompound("stock"));
                 keeperLines = root.getCompound("keeperLines").copy();
                 pageNames = root.getCompound("pageNames").copy();
@@ -127,6 +132,7 @@ public class ServerShopData {
             root.put("purchases", purchasesTag());
             root.putString("theme", theme);
             root.putBoolean("listLayout", listLayout);
+            root.putString("displayName", displayName);
             root.put("stock", stockTag());
             root.put("keeperLines", keeperLines.copy());
             root.put("pageNames", pageNames.copy());
@@ -253,6 +259,7 @@ public class ServerShopData {
         tag.put("items", itemsTag());
         tag.putString("theme", theme);
         tag.putBoolean("listLayout", listLayout);
+        tag.putString("displayName", displayName);
         tag.put("keeperLines", keeperLines.copy());
         tag.put("pageNames", pageNames.copy());
         return tag;
@@ -271,6 +278,7 @@ public class ServerShopData {
         }
         theme = ShopTheme.byId(tag.getString("theme")).getId();
         listLayout = tag.getBoolean("listLayout");
+        displayName = tag.getString("displayName");
         keeperLines = tag.getCompound("keeperLines").copy();
         pageNames = tag.getCompound("pageNames").copy();
         if (isInitialized) save();
@@ -431,6 +439,7 @@ public class ServerShopData {
         syncData.putString("shopName", shopName);
         syncData.putString("theme", theme);
         syncData.putBoolean("listLayout", listLayout);
+        syncData.putString("displayName", displayName);
         syncData.put("keeperLines", keeperLines.copy());
         syncData.put("pageNames", pageNames.copy());
         syncData.putInt("maxSlots", MAX_SLOTS);
@@ -508,6 +517,41 @@ public class ServerShopData {
                 syncToPlayer(player);
             }
         }
+    }
+
+    /** 入力したままの表示名（編集用。付いていなければ空） */
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    /** お客さんに見せる名前（色付き。表示名がなければショップ名） */
+    public String getShownName() {
+        return shownName(displayName, shopName);
+    }
+
+    public void setDisplayName(String name) {
+        String n = name == null ? "" : name.strip();
+        this.displayName = n.length() > MAX_DISPLAY_NAME ? n.substring(0, MAX_DISPLAY_NAME) : n;
+        if (isInitialized) save();
+    }
+
+    /** 表示名の &6 などを色に変える（「&」そのものは「&&」と書く）。色だけで文字がなければ、ショップ名を見せる */
+    public static String shownName(String displayName, String shopName) {
+        StringBuilder sb = new StringBuilder();
+        boolean text = false;
+        for (int i = 0; i < displayName.length(); i++) {
+            char c = displayName.charAt(i), next = i + 1 < displayName.length() ? displayName.charAt(i + 1) : 0;
+            if (c == '&' && next == '&') {
+                i++;
+            } else if (c == '&' && next != 0 && net.minecraft.ChatFormatting.getByCode(next) != null) {
+                sb.append(net.minecraft.ChatFormatting.PREFIX_CODE).append(next);
+                i++;
+                continue;
+            }
+            sb.append(c);
+            text |= !Character.isWhitespace(c);
+        }
+        return text ? sb.toString() : shopName;
     }
 
     public boolean isListLayout() {

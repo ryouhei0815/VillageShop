@@ -67,9 +67,11 @@ public class ShopStallBlockEntity extends BlockEntity {
         if (e instanceof Mob mob) ShopStallBlock.faceFront(mob, state);
         // 紐づいたショップの見た目に合わせる
         String shopName = ShopBinding.getShopName(e);
+        String[] shown = {shopName};   // 表示名が付いていれば、屋根にはそちらを出す
         java.util.List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>();
         if (!shopName.isEmpty()) {
             ShopDataManager.getInstance().getShop(shopName).ifPresent(shop -> {
+                shown[0] = shop.getShownName();
                 ShopTheme theme = shop.getTheme();
                 if (state.getValue(ShopStallBlock.THEME) != theme) ShopStallBlock.setTheme(level, pos, state, theme);
                 for (com.ryouhei.VillageShop.Data.ShopData.ShopData d : shop.getAllShopItems()) {
@@ -77,7 +79,7 @@ public class ShopStallBlockEntity extends BlockEntity {
                 }
             });
         }
-        be.updateDisplay(level, pos, state, shopName, items);
+        be.updateDisplay(level, pos, state, shown[0], items);
     }
 
     /** 飾るものが変わったときだけ保存してクライアントに送る */

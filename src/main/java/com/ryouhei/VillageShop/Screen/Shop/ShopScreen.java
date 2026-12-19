@@ -369,7 +369,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
     private void renderSign(GuiGraphics g) {
         if (!showSign()) return;
         ShopTheme theme = ClientShopData.getTheme();
-        String name = ClientShopData.getCurrentShopName();
+        String name = font.plainSubstrByWidth(ClientShopData.getShownName(), imageWidth - 24);
         int w = Math.max(70, font.width(name) + 24), h = 17;
         int bottom = topPos - (tabsShown ? TAB_H : 0);   // ひもの下の端（タブがあればタブの上）
         int x = leftPos + (imageWidth - w) / 2, y = bottom - h - 4;
@@ -383,7 +383,20 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         // 両はしに小さな飾り
         g.fill(x + 3, y + h / 2 - 1, x + 5, y + h / 2 + 1, 0xFF000000 | theme.selection);
         g.fill(x + w - 5, y + h / 2 - 1, x + w - 3, y + h / 2 + 1, 0xFF000000 | theme.selection);
-        g.drawString(font, name, x + (w - font.width(name)) / 2, y + 5, theme.title, false);
+        drawShopName(g, name, x + (w - font.width(name)) / 2, y + 5);
+    }
+
+    /** ショップの名前。色が付いている名前は、どのテーマの上でも読めるように黒いふちを付ける */
+    private void drawShopName(GuiGraphics g, String name, int x, int y) {
+        int color = ClientShopData.getTheme().title;
+        if (name.indexOf(ChatFormatting.PREFIX_CODE) < 0) {
+            g.drawString(font, name, x, y, color, false);
+            return;
+        }
+        g.flush();
+        font.drawInBatch8xOutline(Component.literal(name).getVisualOrderText(), x, y, 0xFFFFF4DC, 0xFF2A1A0A,
+                g.pose().last().pose(), g.bufferSource(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+        g.flush();
     }
 
     // ===================== 店番（クリックした NPC） =====================
@@ -1422,8 +1435,8 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         // ショップ名は上の看板に出す（看板を出せないほど画面が低いときだけ、ここに出す）
         if (showSign()) return;
-        String name = font.plainSubstrByWidth(ClientShopData.getCurrentShopName(), imageWidth - 120 - this.titleLabelX - 4);
-        guiGraphics.drawString(this.font, name, this.titleLabelX, this.titleLabelY, ClientShopData.getTheme().title, false);
+        String name = font.plainSubstrByWidth(ClientShopData.getShownName(), imageWidth - 120 - this.titleLabelX - 4);
+        drawShopName(guiGraphics, name, this.titleLabelX, this.titleLabelY);
     }
 
     // ===================== 入力 =====================

@@ -25,6 +25,8 @@ public class ClientShopData {
     private static boolean canEdit = false;
     private static ShopTheme theme = ShopTheme.DEFAULT;
     private static boolean listLayout = false;
+    /** お客さんに見せる名前（色付き） */
+    private static String shownName = "";
     /** 購入条件を満たしていない商品（スロット番号 → 理由の JSON） */
     private static CompoundTag locked = new CompoundTag();
     /** 全員共通の在庫（スロット番号 → {left, restockIn}） */
@@ -64,6 +66,7 @@ public class ClientShopData {
 
         currentShopName = data.contains("shopName") ?
                 data.getString("shopName") : "unknown_shop";
+        shownName = ServerShopData.shownName(data.getString("displayName"), currentShopName);
 
         ListTag items = data.getList("items", Tag.TAG_COMPOUND);
         for (int i = 0; i < items.size(); i++) {
@@ -232,6 +235,12 @@ public class ClientShopData {
         return purchased.getInt(String.valueOf(slot));
     }
 
+    /** お客さんに見せる名前（表示名がなければショップ名） */
+    public static String getShownName() {
+        return shownName;
+    }
+
+    /** ショップ名（サーバーとのやり取りに使う名前） */
     public static String getCurrentShopName() {
         return currentShopName;
     }
@@ -333,6 +342,7 @@ public class ClientShopData {
         scores = new CompoundTag();
         purchased = new CompoundTag();
         currentShopName = "";
+        shownName = "";
         currentPage = 0;
         canEdit = false;
         theme = ShopTheme.DEFAULT;

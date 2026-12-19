@@ -4,7 +4,7 @@
 
 - 対応: Minecraft **1.20.1** / Forge **47.x**
 - MOD ID: `village_shop`
-- バージョン: 1.6.2
+- バージョン: 1.6.3
 
 ---
 
@@ -54,7 +54,7 @@
 ## 導入
 
 1. Forge 1.20.1 をインストールします
-2. `village_shop-1.6.2.jar` を `mods` フォルダに入れます
+2. `village_shop-1.6.3.jar` を `mods` フォルダに入れます
 3. マルチプレイでは **サーバーとクライアントの両方** に入れてください（1.5.0 以前とは接続できません。1.6.0 以降は、通信プロトコルの先頭の数字が同じなら違う版どうしでも接続できます）
 
 ---
@@ -345,6 +345,7 @@ OP（またはクリエイティブ）が **プレイヤーの頭（player_head�
 | `/villageShop setting <shop> swap <slotA> <slotB>` | 2つのスロットを入れ替える |
 | `/villageShop stats <shop> [today\|week\|all]` | 売り上げの集計（購入・買い取りの件数、よく売れた商品、よく来るお客さん） |
 | `/villageShop log <shop> [count] [player]` | 購入・買い取りの記録を新しい順に表示（最大50件。プレイヤー名で絞り込み） |
+| `/villageShop setting <shop> name [text]` | お客さんに見せる名前（表示名）を付ける。ショップ画面の看板と屋台の屋根に出る（省略すると外れて、ショップ名に戻る） |
 | `/villageShop setting <shop> layout grid\|list` | 購入画面の並べ方（`grid` = マス目、`list` = 1行に1つの縦のリスト） |
 | `/villageShop setting <shop> theme` | 今の見た目と、選べる見た目の一覧を表示 |
 | `/villageShop setting <shop> theme <theme>` | ショップ画面の見た目を変える |
@@ -354,6 +355,8 @@ OP（またはクリエイティブ）が **プレイヤーの頭（player_head�
 | `/villageShop setting <shop> set <slot> <item> <count> score <objective> <amount> player` | 個人スコアをコストにして設定 |
 | `/villageShop setting <shop> set <slot> <item> <count> score <objective> <amount> team` | チームスコアをコストにして設定 |
 | `/villageShop setting <shop> add <item> <count> score <objective> <amount> player\|team` | スコアをコストにして空いているスロットに追加 |
+
+表示名について: スコアボードの表示名と同じで、見た目だけが変わります。コマンドや紐づけで使うショップ名はそのままです。40文字までで、色は `&6`（金）・`&a`（緑）・`&c`（赤）・`&l`（太字）のように文字の前に付けます（`&` そのものは `&&`）。ショップを丸ごとコピーすると、表示名もコピーされます。
 
 購入条件について: 進捗とタグの両方を決めると、両方必要になります。満たしていない人には鍵のマークと理由が出て、買えません。売却には関係しません。
 
@@ -550,6 +553,10 @@ com.ryouhei.VillageShop
 ---
 
 ## 変更履歴
+
+### 1.6.3
+- ショップに、お客さんに見せる名前（表示名）を付けられるようにしました（設定UIの「表示名」、`name`）。ショップ画面の看板と屋台の屋根に出ます。色も付けられます
+- 通信プロトコルを 3.4 に変更しました（1.6.0 以降とは接続できます）
 
 ### 1.6.2
 - **購入条件**: 進捗を達成した人や、タグが付いた人だけが買える商品を作れるようにしました（設定UIの「条件・コマンド」、`need`）
