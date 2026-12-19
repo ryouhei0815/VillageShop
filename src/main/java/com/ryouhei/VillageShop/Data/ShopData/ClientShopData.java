@@ -25,6 +25,8 @@ public class ClientShopData {
     private static boolean canEdit = false;
     private static ShopTheme theme = ShopTheme.DEFAULT;
     private static boolean listLayout = false;
+    /** 購入条件を満たしていない商品（スロット番号 → 理由の JSON） */
+    private static CompoundTag locked = new CompoundTag();
     /** 全員共通の在庫（スロット番号 → {left, restockIn}） */
     private static CompoundTag stock = new CompoundTag();
     /** ページの名前（カテゴリ） */
@@ -55,6 +57,7 @@ public class ClientShopData {
         canEdit = data.getBoolean("canEdit");
         theme = ShopTheme.byId(data.getString("theme"));
         listLayout = data.getBoolean("listLayout");
+        locked = data.getCompound("locked").copy();
         stock = data.getCompound("stock").copy();
         keeperLines = data.getCompound("keeperLines").copy();
         pageNames = data.getCompound("pageNames").copy();
@@ -119,7 +122,7 @@ public class ClientShopData {
 
     /** 商品の名前（の一部）とカテゴリで絞り込む。どちらも空なら絞り込みなし */
     public static void setFilter(String query, String category) {
-        filterQuery = query == null ? "" : query.strip().toLowerCase(java.util.Locale.ROOT);
+        filterQuery = query == null ? "" : searchKey(query.strip());
         filterCategory = category == null ? "" : category;
         currentPage = 0;
         rebuildFilter();
@@ -209,7 +212,7 @@ public class ClientShopData {
             if (d == null || !(sellMode ? d.canBuyBack() : d.canBuy())) continue;
             if (!filterCategory.isEmpty() && !filterCategory.equals(d.getCategory())) continue;
             if (!filterQuery.isEmpty()
-                    && !d.getBaseItem().getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(filterQuery)) continue;
+                    && !searchKey(d.getBaseItem().getHoverName().getString()).contains(filterQuery)) continue;
             list.add(i);
         }
         filtered = list;
@@ -334,6 +337,7 @@ public class ClientShopData {
         canEdit = false;
         theme = ShopTheme.DEFAULT;
         listLayout = false;
+        locked = new CompoundTag();
         npcId = -1;
     }
 
@@ -347,6 +351,27 @@ public class ClientShopData {
     }
 
     /** このショップの画面の見た目 */
+    /** 購入条件を満たしていない商品の理由（買えるなら null） */
+    public static net.minecraft.network.chat.Component getLockReason(int slot) {
+        String json = locked.getString(String.valueOf(slot));
+        return json.isEmpty() ? null : net.minecraft.network.chat.Component.Serializer.fromJson(json);
+    }
+
+    public static boolean isLocked(int slot) {
+        return locked.contains(String.valueOf(slot));
+    }
+
+    /** 検索用にそろえた文字：大文字と小文字、全角と半角、カタカナとひらがなを区別しない */
+    static String searchKey(String text) {
+        String t = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC).toLowerCase(java.util.Locale.ROOT);
+        StringBuilder sb = new StringBuilder(t.length());
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            sb.append(c >= 'ァ' && c <= 'ヶ' ? (char) (c - 'ァ' + 'ぁ') : c);
+        }
+        return sb.toString();
+    }
+
     /** 購入画面を縦のリストで並べるショップか */
     public static boolean isListLayout() {
         return listLayout;

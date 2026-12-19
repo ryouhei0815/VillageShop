@@ -25,6 +25,8 @@ public class ShopTransaction {
     public static final int BUY_MAX = -1;
     /** 1回のリクエストで行う取引回数の上限 */
     public static final int MAX_TIMES = 2304; // 36スロット × 64
+    /** コマンドの商品を1回のリクエストで買える回数 */
+    public static final int MAX_COMMAND_TIMES = 64;
 
     public static void purchase(ServerPlayer player, String shopName, int slotIndex) {
         purchase(player, shopName, slotIndex, 1);
@@ -53,12 +55,22 @@ public class ShopTransaction {
             fail(player);
             return;
         }
+        // 購入条件（進捗・タグ）
+        Component locked = ShopExtrasService.lockReason(player, shopDataOpt.get());
+        if (locked != null) {
+            player.sendSystemMessage(Component.literal("まだ買えません: ").append(locked).withStyle(ChatFormatting.RED));
+            fail(player);
+            shop.syncToPlayer(player);
+            return;
+        }
         // 村の英雄のセール対象なら、そのプレイヤーの値引き後の価格で取引する
         ShopData shopData = shopDataOpt.get().forPlayer(player);
         int discount = shopDataOpt.get().discountPercent(player);
 
+        boolean command = shopData.isCommandProduct();   // アイテムは渡さず、コマンドを動かす
+        int maxTimes = command ? MAX_COMMAND_TIMES : MAX_TIMES;
         boolean buyMax = times == BUY_MAX;
-        int requested = buyMax ? MAX_TIMES : Math.max(1, Math.min(times, MAX_TIMES));
+        int requested = buyMax ? maxTimes : Math.max(1, Math.min(times, maxTimes));
 
         // 1人あたりの購入上限
         int remaining = shopData.getRemaining(shop.getPurchased(player.getUUID(), slotIndex));
@@ -86,21 +98,21 @@ public class ShopTransaction {
         int bought = 0;
         boolean inventoryFull = false;
         while (bought < limit) {
-            if (buyMax && !canFit(player, shopData.getBaseItem(), shopData.getSellCount())) {
+            if (buyMax && !command && !canFit(player, shopData.getBaseItem(), shopData.getSellCount())) {
                 inventoryFull = true;
                 break;
             }
             List<ShopCost> payment = shopData.selectPayment(player, scores);
             if (payment == null) break;
 
-            ItemWallet wallet = new ItemWallet(player.getInventory().items, shopData.getBaseItem());
+            ItemWallet wallet = shopData.newWallet(player);
             if (!wallet.pay(payment)) break;
             wallet.commit();
             player.getInventory().setChanged();
             for (ShopCost cost : payment) {
                 consumeScore(player, cost);
             }
-            giveItem(player, shopData.getBaseItem(), shopData.getSellCount());
+            if (!command) giveItem(player, shopData.getBaseItem(), shopData.getSellCount());
             bought++;
         }
 
@@ -124,7 +136,7 @@ public class ShopTransaction {
         String itemName = shopData.getBaseItem().getHoverName().getString();
         int total = bought * shopData.getSellCount();
         ShopLog.add(player, shopName, "購入", slotIndex, itemName + "×" + total, bought + "回 " + shopData.getCurrencyInfo());
-        player.sendSystemMessage(Component.literal("購入完了: " + itemName + " × " + total
+        player.sendSystemMessage(Component.literal("購入完了: " + itemName + (command ? "" : " × " + total)
                 + (bought > 1 ? " (" + bought + "回)" : "")
                 + (discount > 0 ? "（村の英雄の割引 " + discount + "%）" : "")).withStyle(ChatFormatting.GREEN));
 
@@ -141,6 +153,9 @@ public class ShopTransaction {
             player.sendSystemMessage(Component.literal("インベントリがいっぱいになったため終了しました")
                     .withStyle(ChatFormatting.YELLOW));
         }
+
+        // コマンドは支払いと記録がすべて終わってから動かす（テレポートなどで途中の状態が変わらないように）
+        if (command) ShopExtrasService.runCommands(player, shopName, shopData, bought);
 
         // スコア・購入回数の表示を更新するため再同期（全員共通の在庫が減ったときは、開いている全員に）
         if (shopData.hasStock()) shop.syncToAllPlayers();
@@ -175,31 +190,117 @@ public class ShopTransaction {
             return;
         }
 
-        consumeItem(player, base, per * count);
-        StringBuilder got = new StringBuilder();
-        for (ShopCost reward : rewards) {
-            int amount = reward.getAmount() * count;
-            switch (reward.getType()) {
-                case ITEM -> giveItem(player, reward.getItem(), amount);
-                case SCORE_PLAYER, SCORE_TEAM -> {
-                    String holder = reward.getScoreHolder(player);
-                    Objective objective = player.getScoreboard().getObjective(reward.getObjective());
-                    if (holder == null || objective == null) continue;
-                    Score score = player.getScoreboard().getOrCreatePlayerScore(holder, objective);
-                    score.setScore(score.getScore() + amount);
-                }
-            }
-            if (got.length() > 0) got.append(" + ");
-            got.append(reward.withAmount(amount).getDescription());
+        if (!canReceive(player, rewards)) {
+            player.sendSystemMessage(Component.literal("代金のスコアを受け取れないため、売れません（チームに入っていない、など）").withStyle(ChatFormatting.RED));
+            fail(player);
+            return;
         }
+
+        consumeItem(player, base, per * count);
+        List<ShopCost> got = new java.util.ArrayList<>();
+        for (ShopCost reward : rewards) giveReward(player, reward, count, got);
 
         playSound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.3f);
         NetworkHandler.sendToPlayer(new PurchaseResultPacket(true), player);
         String itemName = base.getHoverName().getString();
-        String gotText = got.length() == 0 ? "なし" : got.toString();
+        String gotText = describe(got);
         player.sendSystemMessage(Component.literal("買い取り: " + itemName + " × " + (per * count) + " → " + gotText).withStyle(ChatFormatting.GREEN));
         ShopLog.add(player, shopName, "売却", slotIndex, itemName + "×" + (per * count), gotText);
         shop.syncToPlayer(player);
+    }
+
+    /**
+     * お店が買い取る持ち物を、まとめて全部売る。
+     * 売る数は最初の持ち物から決めるので、代金としてもらった物までは売らない。代金が何ももらえない商品は売らない。
+     */
+    public static void sellAll(ServerPlayer player, String shopName) {
+        Optional<ServerShopData> shopOpt = ShopDataManager.getInstance().getShop(shopName);
+        if (shopOpt.isEmpty()) return;
+        ServerShopData shop = shopOpt.get();
+
+        // 先に、どの商品を何回売るかを全部決める（同じアイテムの商品が2つあるときは、残りを次の商品に回す）
+        List<ItemStack> left = new java.util.ArrayList<>();
+        for (ItemStack s : player.getInventory().items) left.add(s.copy());
+        java.util.Map<ShopData, Integer> plan = new java.util.LinkedHashMap<>();
+        for (int slot = 0; slot < com.ryouhei.VillageShop.Main.TotalSlots; slot++) {
+            ShopData data = shop.getShopItem(slot).orElse(null);
+            if (data == null || !data.canBuyBack()) continue;
+            List<ShopCost> rewards = data.getBuybackRewards();
+            if (rewards.isEmpty() || !canReceive(player, rewards)) continue;
+            ItemStack base = data.getBaseItem();
+            int have = 0;
+            for (ItemStack s : left) if (ItemStack.isSameItemSameTags(s, base)) have += s.getCount();
+            int times = have / data.getSellCount(), take = times * data.getSellCount();
+            if (times <= 0) continue;
+            for (ItemStack s : left) {
+                if (take <= 0) break;
+                if (!ItemStack.isSameItemSameTags(s, base)) continue;
+                int n = Math.min(take, s.getCount());
+                s.shrink(n);
+                take -= n;
+            }
+            plan.put(data, times);
+        }
+        if (plan.isEmpty()) {
+            player.sendSystemMessage(Component.literal("売れる物を持っていません").withStyle(ChatFormatting.RED));
+            fail(player);
+            return;
+        }
+
+        // 全部引いてから、代金をまとめて渡す
+        plan.forEach((data, times) -> consumeItem(player, data.getBaseItem(), data.getSellCount() * times));
+        List<ShopCost> total = new java.util.ArrayList<>();
+        int items = 0;
+        for (var e : plan.entrySet()) {
+            ShopData data = e.getKey();
+            List<ShopCost> got = new java.util.ArrayList<>();
+            for (ShopCost reward : data.getBuybackRewards()) giveReward(player, reward, e.getValue(), got);
+            for (ShopCost g : got) merge(total, g);
+            int n = data.getSellCount() * e.getValue();
+            items += n;
+            ShopLog.add(player, shopName, "売却", data.getSlotNo(), data.getBaseItem().getHoverName().getString() + "×" + n, describe(got));
+        }
+        playSound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.3f);
+        NetworkHandler.sendToPlayer(new PurchaseResultPacket(true), player);
+        player.sendSystemMessage(Component.literal("まとめて買い取り: " + plan.size() + "種類 " + items + "個 → " + describe(total)).withStyle(ChatFormatting.GREEN));
+        shop.syncToPlayer(player);
+    }
+
+    /** 代金のスコアを受け取れるか（チームに入っていない・objective がないときは false） */
+    private static boolean canReceive(ServerPlayer player, List<ShopCost> rewards) {
+        for (ShopCost r : rewards) {
+            if (r.getType().isScore() && (r.getScoreHolder(player) == null || player.getScoreboard().getObjective(r.getObjective()) == null)) return false;
+        }
+        return true;
+    }
+
+    /** 代金を times 回ぶん渡して、渡した物を got に足す */
+    private static void giveReward(ServerPlayer player, ShopCost reward, int times, List<ShopCost> got) {
+        int amount = (int) Math.min(Integer.MAX_VALUE, (long) reward.getAmount() * times);
+        if (reward.getType() == ShopCost.Type.ITEM) {
+            giveItem(player, reward.getItem(), amount);
+        } else {
+            Objective objective = player.getScoreboard().getObjective(reward.getObjective());
+            Score score = player.getScoreboard().getOrCreatePlayerScore(reward.getScoreHolder(player), objective);
+            score.setScore(score.getScore() + amount);
+        }
+        merge(got, reward.withAmount(amount));
+    }
+
+    /** 同じ種類の代金は1つにまとめる */
+    private static void merge(List<ShopCost> list, ShopCost add) {
+        for (int i = 0; i < list.size(); i++) {
+            ShopCost c = list.get(i);
+            if (c.getType() == add.getType() && c.getObjective().equals(add.getObjective()) && ItemStack.isSameItemSameTags(c.getItem(), add.getItem())) {
+                list.set(i, c.withAmount(c.getAmount() + add.getAmount()));
+                return;
+            }
+        }
+        list.add(add);
+    }
+
+    private static String describe(List<ShopCost> got) {
+        return got.isEmpty() ? "なし" : got.stream().map(ShopCost::getDescription).collect(java.util.stream.Collectors.joining(" + "));
     }
 
     /** 失敗したとき：断りの音を鳴らして、クライアントに伝える（店番が首を振る） */

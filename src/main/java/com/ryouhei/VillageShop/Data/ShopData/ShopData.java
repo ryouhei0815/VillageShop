@@ -33,7 +33,11 @@ public class ShopData {
     /** この版が知らない項目（新しい版の MOD が書いたもの）。消さずにそのまま保存・送信する */
     private CompoundTag unknown = new CompoundTag();
     private static final Set<String> KNOWN_KEYS = Set.of("item", "sellCount", "costs", "requiresAll", "slot", "limit",
-            "stock", "restock", "buyback", "category", "heroSale", "sellOnly", "currency1", "currency2", "requiresBoth");
+            "stock", "restock", "buyback", "category", "heroSale", "sellOnly",
+            "need", "commands", "hasCommands", "currency1", "currency2", "requiresBoth");
+
+    /** 購入条件と、買ったときに動くコマンド（withExtras で付ける。作り直すヘルパーでは keepUnknown が引き継ぐ） */
+    private ShopExtras extras = ShopExtras.NONE;
 
     private final boolean heroSale;        // 村の英雄の効果で値引きするか（レベル1ごとに5%）
 
@@ -123,8 +127,13 @@ public class ShopData {
     /** 表示用（個数はスタック上限まで） */
     public ItemStack getItemStack() {
         ItemStack s = itemStack.copy();
-        s.setCount(Math.min(sellCount, Math.max(1, s.getMaxStackSize())));
+        s.setCount(Math.min(getSellCount(), Math.max(1, s.getMaxStackSize())));
         return s;
+    }
+
+    /** この商品の支払いに使う財布（今の持ち物から） */
+    public ItemWallet newWallet(Player player) {
+        return new ItemWallet(player.getInventory().items, walletProduct());
     }
 
     /** 1個分の販売アイテム */
@@ -132,8 +141,29 @@ public class ShopData {
         return itemStack.copy();
     }
 
+    /** 1回の取引の個数（コマンドの商品はアイテムを渡さないので 1） */
     public int getSellCount() {
-        return sellCount;
+        return isCommandProduct() ? 1 : sellCount;
+    }
+
+    public ShopExtras getExtras() {
+        return extras;
+    }
+
+    /** 買うと、アイテムの代わりにコマンドが動く商品か */
+    public boolean isCommandProduct() {
+        return extras.isCommandProduct();
+    }
+
+    public ShopData withExtras(ShopExtras newExtras) {
+        ShopData copy = withSlot(slotNo);
+        copy.extras = newExtras;
+        return copy;
+    }
+
+    /** 支払いのときに「売っている商品」として避けるアイテム（コマンドの商品のアイテムは表示だけなので、避けない） */
+    private ItemStack walletProduct() {
+        return isCommandProduct() ? ItemStack.EMPTY : itemStack;
     }
 
     public List<ShopCost> getCosts() {
@@ -182,12 +212,12 @@ public class ShopData {
     }
 
     public TradeMode getTradeMode() {
-        return sellOnly ? TradeMode.SELL : buybackRate > 0 ? TradeMode.BOTH : TradeMode.BUY;
+        return !canBuy() ? TradeMode.SELL : canBuyBack() ? TradeMode.BOTH : TradeMode.BUY;
     }
 
-    /** プレイヤーが買える商品か（売却のみなら false） */
+    /** プレイヤーが買える商品か（売却のみなら false。コマンドの商品は買うだけ） */
     public boolean canBuy() {
-        return !sellOnly;
+        return !sellOnly || isCommandProduct();
     }
 
     /** 売買の種類を変える。買い取り率が決まっていなければ既定の率にする */
@@ -198,7 +228,7 @@ public class ShopData {
     }
 
     public boolean canBuyBack() {
-        return buybackRate > 0;
+        return buybackRate > 0 && !isCommandProduct();
     }
 
     /** 1回売ったときにもらえるもの（コストに買い取り率をかけたもの。いずれか1つのときは最初のコストだけ）。0個になるものは除く */
@@ -296,13 +326,17 @@ public class ShopData {
 
     // ===== NBT =====
 
-    /** もとの商品が持っていた、この版が知らない項目を引き継ぐ（もとがなければ何もしない） */
+    /** もとの商品が持っていた追加設定（条件・コマンド）と、この版が知らない項目を引き継ぐ（もとがなければ何もしない） */
     public ShopData keepUnknown(ShopData from) {
-        if (from != null) this.unknown = from.unknown.copy();
+        if (from != null) {
+            this.unknown = from.unknown.copy();
+            this.extras = from.extras;
+        }
         return this;
     }
 
     private ShopData readUnknown(CompoundTag tag) {
+        extras = ShopExtras.read(tag);
         for (String key : tag.getAllKeys()) {
             if (!KNOWN_KEYS.contains(key)) unknown.put(key, tag.get(key).copy());
         }
@@ -325,6 +359,7 @@ public class ShopData {
         if (!category.isEmpty()) tag.putString("category", category);
         if (heroSale) tag.putBoolean("heroSale", true);
         if (sellOnly) tag.putBoolean("sellOnly", true);
+        extras.write(tag);
         return tag;
     }
 
@@ -376,10 +411,10 @@ public class ShopData {
         if (costs.isEmpty()) return Collections.emptyList();
 
         if (requiresAll) {
-            return canAffordAll(player, scores, costs, itemStack) ? costs : null;
+            return canAffordAll(player, scores, costs, walletProduct()) ? costs : null;
         }
         for (ShopCost c : costs) {
-            if (canAffordAll(player, scores, Collections.singletonList(c), itemStack)) {
+            if (canAffordAll(player, scores, Collections.singletonList(c), walletProduct())) {
                 return Collections.singletonList(c);
             }
         }
@@ -392,12 +427,12 @@ public class ShopData {
 
     /** 個別のコストを払えるか（ツールチップの✔✘表示用） */
     public boolean canAffordSingle(Player player, ScoreProvider scores, ShopCost cost) {
-        return canAffordAll(player, scores, Collections.singletonList(cost), itemStack);
+        return canAffordAll(player, scores, Collections.singletonList(cost), walletProduct());
     }
 
     /** このコストに使えるアイテムを何個持っているか */
     public int countPayable(Player player, ShopCost cost) {
-        return new ItemWallet(player.getInventory().items, itemStack).count(cost);
+        return new ItemWallet(player.getInventory().items, walletProduct()).count(cost);
     }
 
     private static boolean canAffordAll(Player player, ScoreProvider scores, List<ShopCost> list, ItemStack product) {
@@ -424,7 +459,7 @@ public class ShopData {
         if (!isSellable() || limit <= 0) return 0;
         if (costs.isEmpty()) return limit;
 
-        Wallet wallet = new Wallet(new ItemWallet(player.getInventory().items, itemStack));
+        Wallet wallet = new Wallet(new ItemWallet(player.getInventory().items, walletProduct()));
         for (ShopCost c : costs) {
             if (c.getType() != ShopCost.Type.ITEM && !wallet.scoreHave.containsKey(c.getScoreKey())) {
                 OptionalInt v = scores.getScore(c, player);

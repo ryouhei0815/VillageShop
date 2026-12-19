@@ -115,6 +115,16 @@ public class ShopEditorService {
                 player.displayClientMessage(Component.literal("販売アイテムが空です").withStyle(ChatFormatting.RED), true);
                 return;
             }
+            // 条件・コマンドを変えたときだけ、間違いがないか確かめる
+            ShopExtras before = shop.getShopItem(slot).map(ShopData::getExtras).orElse(ShopExtras.NONE);
+            String error = parsed.getExtras().equals(before) ? null : ShopExtrasService.check(player.server, parsed.getExtras());
+            if (error != null) {
+                player.sendSystemMessage(Component.literal("スロット " + slot + " は保存していません。" + error).withStyle(ChatFormatting.RED));
+                CompoundTag data = shop.getDataTag();
+                data.putString("saveError", error);
+                NetworkHandler.sendToPlayer(new OpenShopEditorPacket(data, getObjectiveNames(player)), player);
+                return;
+            }
             ShopData fixed = parsed.withSlot(slot);
             shop.setShopItem(slot, fixed);
             player.displayClientMessage(Component.literal("スロット " + slot + " を保存しました").withStyle(ChatFormatting.GREEN), true);
@@ -182,7 +192,7 @@ public class ShopEditorService {
     }
 
     /** 店番のセリフの場面（キー） */
-    public static final String[] KEEPER_SITUATIONS = {"idle", "selected", "poor", "soldout", "bought"};
+    public static final String[] KEEPER_SITUATIONS = {"idle", "selected", "poor", "soldout", "bought", "locked"};
     public static final int MAX_KEEPER_LINES = 20;
     public static final int MAX_KEEPER_LINE_LENGTH = 40;
 

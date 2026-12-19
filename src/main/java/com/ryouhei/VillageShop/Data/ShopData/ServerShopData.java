@@ -461,6 +461,19 @@ public class ServerShopData {
         }
         tag.put("scores", scores);
 
+        // コマンドの中身はお客さんに送らない
+        ListTag items = tag.getList("items", Tag.TAG_COMPOUND);
+        for (int i = 0; i < items.size(); i++) ShopExtras.hideCommands(items.getCompound(i));
+
+        // 購入条件を満たしていない商品と、その理由
+        CompoundTag locked = new CompoundTag();
+        for (ShopData data : shopItems) {
+            if (data == null) continue;
+            net.minecraft.network.chat.Component why = ShopExtrasService.lockReason(player, data);
+            if (why != null) locked.putString(String.valueOf(data.getSlotNo()), net.minecraft.network.chat.Component.Serializer.toJson(why));
+        }
+        tag.put("locked", locked);
+
         // このプレイヤーの購入回数（上限のある商品だけ）
         CompoundTag purchased = new CompoundTag();
         for (ShopData data : shopItems) {

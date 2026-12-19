@@ -328,6 +328,9 @@ public class ShopSetting {
                                                             ctx.getSource().sendSuccess(() -> Component.literal(
                                                                     "  売買: " + d.getTradeMode().label + "  買い取り: " + (d.canBuyBack() ? d.getBuybackRate() + "%" : "しない")
                                                                             + "  カテゴリ: " + (d.getCategory().isEmpty() ? "なし" : d.getCategory())), false);
+                                                            ShopExtras x = d.getExtras();
+                                                            if (x.hasCondition()) ctx.getSource().sendSuccess(() -> Component.literal("  購入条件: " + describeNeed(x)), false);
+                                                            for (String c : x.commands()) ctx.getSource().sendSuccess(() -> Component.literal("  コマンド: /" + c), false);
                                                             List<ShopCost> costs = d.getCosts();
                                                             for (int i = 0; i < costs.size(); i++) {
                                                                 String line = "  コスト" + (i + 1) + ": " + costs.get(i).getDescription();
@@ -465,6 +468,8 @@ public class ShopSetting {
                                                         .then(Commands.literal("both").executes(ctx -> setTrade(ctx, ShopData.TradeMode.BOTH)))
                                                         .then(Commands.literal("sell").executes(ctx -> setTrade(ctx, ShopData.TradeMode.SELL)))))
                                         .then(keeperNode())
+                                        .then(needNode())
+                                        .then(runNode())
                                         .then(Commands.literal("layout")
                                                 .then(Commands.literal("grid").executes(ctx -> setLayout(ctx, false)))
                                                 .then(Commands.literal("list").executes(ctx -> setLayout(ctx, true))))
@@ -769,6 +774,7 @@ public class ShopSetting {
             case "selected" -> "商品を選んだとき";
             case "poor" -> "お金が足りないとき";
             case "soldout" -> "売り切れ・上限のとき";
+            case "locked" -> "購入条件を満たしていないとき";
             default -> "買った直後";
         };
     }
@@ -814,6 +820,78 @@ public class ShopSetting {
         shop.setKeeperLines(lines);
         shop.syncToAllPlayers();
         ctx.getSource().sendSuccess(() -> Component.literal(situationName(situation) + "のセリフを既定に戻しました"), true);
+        return 1;
+    }
+
+    private static final SuggestionProvider<CommandSourceStack> ADVANCEMENT_SUGGEST = (ctx, builder) ->
+            net.minecraft.commands.SharedSuggestionProvider.suggestResource(
+                    ctx.getSource().getServer().getAdvancements().getAllAdvancements().stream()
+                            .filter(a -> a.getDisplay() != null).map(net.minecraft.advancements.Advancement::getId), builder);
+
+    /** 購入条件：need &lt;slot&gt; advancement|tag|text … / need &lt;slot&gt; clear */
+    private static LiteralArgumentBuilder<CommandSourceStack> needNode() {
+        return Commands.literal("need").then(slotArg()
+                .then(Commands.literal("advancement")
+                        .then(Commands.argument("id", net.minecraft.commands.arguments.ResourceLocationArgument.id()).suggests(ADVANCEMENT_SUGGEST)
+                                .executes(ctx -> editExtras(ctx, x -> x.withCondition(
+                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "id").toString(), x.tag(), x.reason())))))
+                .then(Commands.literal("tag")
+                        .then(Commands.argument("tag", StringArgumentType.string())
+                                .executes(ctx -> editExtras(ctx, x -> x.withCondition(x.advancement(), StringArgumentType.getString(ctx, "tag"), x.reason())))))
+                .then(Commands.literal("text")
+                        .then(Commands.argument("text", StringArgumentType.greedyString())
+                                .executes(ctx -> editExtras(ctx, x -> x.withCondition(x.advancement(), x.tag(), StringArgumentType.getString(ctx, "text"))))))
+                .then(Commands.literal("clear")
+                        .executes(ctx -> editExtras(ctx, x -> x.withCondition("", "", "")))));
+    }
+
+    /** 買うと動くコマンド：run &lt;slot&gt; add &lt;command&gt; / run &lt;slot&gt; clear */
+    private static LiteralArgumentBuilder<CommandSourceStack> runNode() {
+        return Commands.literal("run").then(slotArg()
+                .then(Commands.literal("add")
+                        .then(Commands.argument("command", StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    Optional<ShopData> d = shop(ctx).getShopItem(IntegerArgumentType.getInteger(ctx, "slot"));
+                                    if (d.isPresent() && d.get().getExtras().commands().size() >= ShopExtras.MAX_COMMANDS) {
+                                        ctx.getSource().sendFailure(Component.literal("コマンドは1つの商品に" + ShopExtras.MAX_COMMANDS + "個までです"));
+                                        return 0;
+                                    }
+                                    return editExtras(ctx, x -> {
+                                        List<String> list = new ArrayList<>(x.commands());
+                                        list.add(StringArgumentType.getString(ctx, "command"));
+                                        return x.withCommands(list);
+                                    });
+                                })))
+                .then(Commands.literal("clear")
+                        .executes(ctx -> editExtras(ctx, x -> x.withCommands(List.of())))));
+    }
+
+    private static String describeNeed(ShopExtras x) {
+        List<String> list = new ArrayList<>();
+        if (!x.advancement().isEmpty()) list.add("進捗 " + x.advancement());
+        if (!x.tag().isEmpty()) list.add("タグ " + x.tag());
+        return (list.isEmpty() ? "なし" : String.join(" と ", list)) + (x.reason().isEmpty() ? "" : "（説明: " + x.reason() + "）");
+    }
+
+    /** 商品の条件・コマンドを変えて保存する。間違いがあれば変えない */
+    private static int editExtras(CommandContext<CommandSourceStack> ctx, java.util.function.UnaryOperator<ShopExtras> change) {
+        int slot = IntegerArgumentType.getInteger(ctx, "slot");
+        ServerShopData shop = shop(ctx);
+        Optional<ShopData> current = shop.getShopItem(slot);
+        if (current.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("スロット " + slot + " は空です。先に set で商品を置いてください"));
+            return 0;
+        }
+        ShopExtras x = change.apply(current.get().getExtras());
+        String error = ShopExtrasService.check(ctx.getSource().getServer(), x);
+        if (error != null) {
+            ctx.getSource().sendFailure(Component.literal(error));
+            return 0;
+        }
+        shop.setShopItem(slot, current.get().withExtras(x));
+        shop.syncToAllPlayers();
+        ctx.getSource().sendSuccess(() -> Component.literal("スロット " + slot + "  購入条件: " + describeNeed(x)
+                + "  コマンド: " + (x.commands().isEmpty() ? "なし" : "/" + String.join(" , /", x.commands()))), true);
         return 1;
     }
 

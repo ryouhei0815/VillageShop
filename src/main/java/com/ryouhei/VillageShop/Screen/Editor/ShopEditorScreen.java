@@ -2,6 +2,7 @@ package com.ryouhei.VillageShop.Screen.Editor;
 
 import com.ryouhei.VillageShop.Data.ShopData.ShopCost;
 import com.ryouhei.VillageShop.Data.ShopData.ShopData;
+import com.ryouhei.VillageShop.Data.ShopData.ShopExtras;
 import com.ryouhei.VillageShop.Main;
 import com.ryouhei.VillageShop.net.NetworkHandler;
 import com.ryouhei.VillageShop.net.ShopPackets.RequestShopEditorPacket;
@@ -79,6 +80,9 @@ public class ShopEditorScreen extends Screen {
     private String buybackStr = "0";
     private String categoryStr = "";
     private boolean editHeroSale = false;
+    /** 購入条件と、買うと動くコマンド（別の画面で編集する） */
+    private ShopExtras editExtras = ShopExtras.NONE;
+    private Button extrasButton;
     private Button heroSaleButton;
     /** ドラッグで並べ替え中のスロット（全体の番号、-1 = なし）と、押したときのマウスの位置 */
     private int dragFrom = -1;
@@ -200,9 +204,21 @@ public class ShopEditorScreen extends Screen {
 
     /** サーバーから最新データを受け取った */
     public void updateData(CompoundTag data, List<String> objectives) {
+        // 条件やコマンドに間違いがあって保存されなかった：入力した内容は残して、理由を出す
+        if (data.contains("saveError")) {
+            setStatus(data.getString("saveError"), ChatFormatting.RED);
+            return;
+        }
         readData(data, objectives);
         loadSlot(selectedSlot);
         pushStateToWidgets();
+    }
+
+    /** 条件・コマンドの画面で「決定」した */
+    public void setExtras(ShopExtras extras) {
+        if (extras.equals(editExtras)) return;
+        editExtras = extras;
+        setStatus("「保存」を押すと、条件とコマンドが反映されます", ChatFormatting.DARK_BLUE);
     }
 
     private void readData(CompoundTag data, List<String> objectives) {
@@ -249,6 +265,7 @@ public class ShopEditorScreen extends Screen {
             editTrade = ShopData.TradeMode.BUY;
             categoryStr = "";
             editHeroSale = false;
+            editExtras = ShopExtras.NONE;
             editAll = true;
             return;
         }
@@ -262,6 +279,7 @@ public class ShopEditorScreen extends Screen {
         editTrade = d.getTradeMode();
         categoryStr = d.getCategory();
         editHeroSale = d.hasHeroSale();
+        editExtras = d.getExtras();
         editAll = d.requiresAllCosts();
         List<ShopCost> costs = d.getCosts();
         for (int i = 0; i < costs.size() && i < COSTS; i++) {
@@ -306,7 +324,12 @@ public class ShopEditorScreen extends Screen {
         modeButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
             editAll = !editAll;
             updateWidgetStates();
-        }).bounds(px, top + MODE_Y, 232, 18).build());
+        }).bounds(px, top + MODE_Y, 128, 18).build());
+        extrasButton = addRenderableWidget(Button.builder(Component.empty(), b ->
+                        minecraft.setScreen(new ShopExtrasScreen(this, selectedSlot, editExtras)))
+                .bounds(px + 132, top + MODE_Y, 100, 18)
+                .tooltip(Tooltip.create(Component.literal("買える人の条件（進捗・タグ）と、買ったときに動くコマンドを決めます")))
+                .build());
 
         for (int i = 0; i < COSTS; i++) {
             final int idx = i;
@@ -422,6 +445,7 @@ public class ShopEditorScreen extends Screen {
     /** 編集状態 → widget に反映 */
     private void pushStateToWidgets() {
         if (sellCountBox == null) return; // init 前
+        extrasButton.setMessage(Component.literal(editExtras.isEmpty() ? "条件・コマンド ▶" : "条件・コマンド ●"));
         layoutButton.setMessage(Component.literal(listLayout ? "リスト ▶" : "マス目 ▶"));
         themeButton.setMessage(Component.literal("見た目: " + theme.getDisplayName() + " ▶"));
         greetingButton.active = npcId >= 0;
@@ -535,7 +559,8 @@ public class ShopEditorScreen extends Screen {
         sendPageName();
         int buyback = editTrade == ShopData.TradeMode.BUY ? 0 : parse(buybackStr, editTrade.defaultRate(), 1, 100);
         ShopData data = new ShopData(editSell, sellCount, costs, editAll, selectedSlot, limit, stock, restock, buyback, categoryStr, editHeroSale, editTrade == ShopData.TradeMode.SELL)
-                .keepUnknown(entries[selectedSlot]);   // 新しい版の設定を消さない
+                .keepUnknown(entries[selectedSlot])   // 新しい版の設定を消さない
+                .withExtras(editExtras);
         NetworkHandler.sendToServer(new SaveShopSlotPacket(shopName, selectedSlot, data.toNbt()));
         setStatus("スロット " + selectedSlot + " を保存しました", ChatFormatting.DARK_GREEN);
     }
@@ -747,7 +772,8 @@ public class ShopEditorScreen extends Screen {
             }
         }
 
-        g.drawString(font, status, px, top + BTN_Y + 22, 0xFFFFFF, false);
+        g.drawString(font, font.width(status) <= 234 ? status : Component.literal(font.plainSubstrByWidth(status.getString(), 226) + "…").withStyle(status.getStyle()),
+                px, top + BTN_Y + 22, 0xFFFFFF, false);
 
         g.drawString(font, "在庫", px, top + EXTRA_Y + 4, 0x404040, false);
         g.drawString(font, "補充(分)", px + 124 - font.width("補充(分)"), top + EXTRA_Y + 4, 0x404040, false);
@@ -795,6 +821,10 @@ public class ShopEditorScreen extends Screen {
                         + (d.getRestockMinutes() > 0 ? "（" + d.getRestockMinutes() + "分ごとに補充）" : "")).withStyle(ChatFormatting.AQUA));
                 if (d.canBuyBack()) lines.add(Component.literal(d.getTradeMode().label + "（買い取り " + d.getBuybackRate() + "%）").withStyle(ChatFormatting.GREEN));
                 if (!d.getCategory().isEmpty()) lines.add(Component.literal("カテゴリ: " + d.getCategory()).withStyle(ChatFormatting.GRAY));
+                ShopExtras extras = d.getExtras();
+                if (!extras.advancement().isEmpty()) lines.add(Component.literal("条件: 進捗 " + extras.advancement()).withStyle(ChatFormatting.GOLD));
+                if (!extras.tag().isEmpty()) lines.add(Component.literal("条件: タグ " + extras.tag()).withStyle(ChatFormatting.GOLD));
+                for (String c : extras.commands()) lines.add(Component.literal("コマンド: /" + font.plainSubstrByWidth(c, 200)).withStyle(ChatFormatting.LIGHT_PURPLE));
                 if (d.hasHeroSale()) lines.add(Component.literal("村の英雄の割引あり").withStyle(ChatFormatting.LIGHT_PURPLE));
                 g.renderComponentTooltip(font, lines, mx, my);
                 return;

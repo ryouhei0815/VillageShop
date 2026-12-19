@@ -25,10 +25,10 @@ import java.util.Map;
 @OnlyIn(Dist.CLIENT)
 public class KeeperLinesScreen extends Screen {
     private static final int W = 320, H = 200;
-    private static final String[] KEYS = {"idle", "selected", "poor", "soldout", "bought"};
-    private static final String[] NAMES = {"何も選んでいないとき", "商品を選んだとき", "お金が足りないとき", "売り切れ・上限のとき", "買った直後"};
+    private static final String[] KEYS = {"idle", "selected", "poor", "soldout", "bought", "locked"};
+    private static final String[] NAMES = {"何も選んでいないとき", "商品を選んだとき", "お金が足りないとき", "売り切れ・上限のとき", "買った直後", "購入条件を満たしていないとき"};
     private static final String[][] DEFAULTS = {ShopScreen.LINES_IDLE, ShopScreen.LINES_SELECTED, ShopScreen.LINES_POOR,
-            ShopScreen.LINES_SOLD_OUT, ShopScreen.LINES_BOUGHT};
+            ShopScreen.LINES_SOLD_OUT, ShopScreen.LINES_BOUGHT, ShopScreen.LINES_LOCKED};
 
     private final Screen parent;
     private final String shopName;

@@ -20,7 +20,7 @@ public class NetworkHandler {
      * なお、新しいブロック・アイテムを足した版には、それを知らない古いクライアントは Forge の決まりで入れない。
      */
     private static final int PROTOCOL_MAJOR = 3;
-    private static final int PROTOCOL_MINOR = 2;
+    private static final int PROTOCOL_MINOR = 3;
     private static final String PROTOCOL = PROTOCOL_MAJOR + "." + PROTOCOL_MINOR;
 
     /** 相手の版とつながるか（メジャーが同じか）。MOD が入っていない相手は不可 */
@@ -137,6 +137,13 @@ public class NetworkHandler {
                 .decoder(SetShopLayoutPacket::new)
                 .encoder(SetShopLayoutPacket::toBytes)
                 .consumerMainThread(SetShopLayoutPacket::handle)
+                .add();
+
+        // 3.3 で追加
+        INSTANCE.messageBuilder(SellAllPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(SellAllPacket::new)
+                .encoder(SellAllPacket::toBytes)
+                .consumerMainThread(SellAllPacket::handle)
                 .add();
 
         Main.LOGGER.info("Registered {} network packets", packetID);
