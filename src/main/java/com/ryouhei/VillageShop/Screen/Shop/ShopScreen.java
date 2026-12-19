@@ -233,7 +233,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             b.setMessage(Component.literal(sell ? SELL_LABELS[i] : BUY_LABELS[i]));
             boolean max = TIMES[i] == ShopTransaction.BUY_MAX;
             b.setTooltip(Tooltip.create(Component.literal(sell
-                    ? (max ? "持っている分を全部売ります" : "販売数ぶんを1回として、" + TIMES[i] + " 回売ります")
+                    ? (max ? "持っている分を全部販売します" : TIMES[i] + "回販売します")
                     : (max ? "支払える限り購入します（インベントリがいっぱいになると止まります）" : "取引を " + TIMES[i] + " 回行います"))));
         }
     }
