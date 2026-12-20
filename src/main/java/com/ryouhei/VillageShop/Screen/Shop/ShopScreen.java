@@ -189,8 +189,8 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
                 ClientShopData.stepPage(1), null, ClientShopData::getTheme));
 
         // まとめて売る（売却モードだけ。ページ切り替えの場所に出す）
-        sellAllButton = addRenderableWidget(new ThemedButton(px + 4, py + 4, PANEL_W - 8, 16, Component.literal("まとめて売る"), b -> sellEverything(),
-                Tooltip.create(Component.literal("お店が買い取る持ち物を、種類に関係なく全部売ります（2回押すと売ります）")), ClientShopData::getTheme));
+        sellAllButton = addRenderableWidget(new ThemedButton(px + 4, py + 4, PANEL_W - 8, 16, Component.literal("まとめて販売"), b -> sellEverything(),
+                Tooltip.create(Component.literal("お店が買い取る持ち物を、種類に関係なく全部販売します（2回押すと販売します）")), ClientShopData::getTheme));
 
         // 購入ボタン
         buyButtons.clear();
@@ -220,7 +220,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
 
     /** 右のボタンの文字と説明（上から 1回・10回・64回・できるだけ） */
     private static final String[] BUY_LABELS = {"1個購入", "10個購入", "64個購入", "買えるだけ購入"};
-    private static final String[] SELL_LABELS = {"1回売る", "10回売る", "64回売る", "全部売る"};
+    private static final String[] SELL_LABELS = {"1回販売", "10回販売", "64回販売", "全部販売"};
     private static final int[] TIMES = {1, 10, 64, ShopTransaction.BUY_MAX};
     private Boolean labelsForSell = null;
 
@@ -233,7 +233,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
             b.setMessage(Component.literal(sell ? SELL_LABELS[i] : BUY_LABELS[i]));
             boolean max = TIMES[i] == ShopTransaction.BUY_MAX;
             b.setTooltip(Tooltip.create(Component.literal(sell
-                    ? (max ? "持っている分を全部販売します" : TIMES[i] + "回販売します")
+                    ? (max ? "全部販売します" : TIMES[i] + "回販売します")
                     : (max ? "支払える限り購入します（インベントリがいっぱいになると止まります）" : "取引を " + TIMES[i] + " 回行います"))));
         }
     }
@@ -274,7 +274,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         sellAllButton.active = player != null && player.getInventory().items.stream().anyMatch(stack ->
                 ClientShopData.findSellable(stack).filter(d -> sellableTimes(player, d) > 0).isPresent());
         boolean armed = net.minecraft.Util.getMillis() <= sellAllArmedUntil;
-        sellAllButton.setMessage(Component.literal(armed ? "本当に売る？" : "まとめて売る").withStyle(armed ? ChatFormatting.YELLOW : ChatFormatting.WHITE));
+        sellAllButton.setMessage(Component.literal(armed ? "本当に販売？" : "まとめて販売").withStyle(armed ? ChatFormatting.YELLOW : ChatFormatting.WHITE));
     }
 
     /** 購入条件を満たしていなくて、まだ買えない商品か */
@@ -1279,7 +1279,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
                 g.drawString(font, "残り" + remaining + "回", px + 25, py + 35, remaining > 0 ? theme.ok : theme.ng, false);
             }
         } else {
-            g.drawString(font, ClientShopData.isSellMode() ? "売る物を" : "商品を", px + 25, py + 26, theme.sub, false);
+            g.drawString(font, ClientShopData.isSellMode() ? "品物を" : "商品を", px + 25, py + 26, theme.sub, false);
             g.drawString(font, "クリック", px + 25, py + 35, theme.sub, false);
         }
     }
@@ -1408,14 +1408,14 @@ public class ShopScreen extends AbstractContainerScreen<ShopContainer> {
         int owned = ShopData.countItem(player, d.getBaseItem()), times = sellableTimes(player, d);
         List<Component> lines = new ArrayList<>(this.getTooltipFromContainerItem(stack));
         lines.add(Component.empty());
-        lines.add(Component.literal(d.getSellCount() + " 個売ると").withStyle(ChatFormatting.GOLD)
+        lines.add(Component.literal(d.getSellCount() + "個販売すると").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal("（所持 " + owned + "）").withStyle(ChatFormatting.GRAY)));
         List<ShopCost> rewards = d.getBuybackRewards();
         if (rewards.isEmpty()) lines.add(Component.literal(" 何ももらえません").withStyle(ChatFormatting.RED));
         for (ShopCost reward : rewards) lines.add(Component.literal(" " + reward.getDescription()).withStyle(ChatFormatting.YELLOW));
-        lines.add(times > 0 ? Component.literal(times + " 回売れます").withStyle(ChatFormatting.GREEN)
+        lines.add(times > 0 ? Component.literal(times + "回販売できます").withStyle(ChatFormatting.GREEN)
                 : Component.literal("数が足りません").withStyle(ChatFormatting.RED));
-        lines.add(Component.literal("クリックで選択 / Shift+クリックで1回売る").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.literal("クリックで選択 / Shift+クリックで1回販売").withStyle(ChatFormatting.DARK_GRAY));
         g.renderTooltip(this.font, lines, stack.getTooltipImage(), stack, mouseX, mouseY);
     }
 
